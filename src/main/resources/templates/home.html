@@ -118,7 +118,7 @@
     </div>
 
     <div class="row g-4">
-        <div class="col-lg-7">
+        <div class="col-12">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-calendar2-week me-2 text-warning"></i>Prochains événements</span>
@@ -160,87 +160,10 @@
             </div>
         </div>
 
-        <div class="col-lg-5">
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-activity me-2 text-warning"></i>Dernières opérations</span>
-                    <a class="btn btn-sm btn-outline-primary" th:href="@{/tresorerie}">Tout voir</a>
-                </div>
-                <div class="card-body">
-                    <div th:if="${#lists.isEmpty(dernieresLignes)}" class="empty-state py-4">
-                        <i class="bi bi-receipt"></i>
-                        Aucune opération enregistrée.
-                    </div>
-                    <ul class="list-clean" th:unless="${#lists.isEmpty(dernieresLignes)}">
-                        <li th:each="ligne : ${dernieresLignes}">
-                            <div class="d-flex align-items-center gap-2 min-w-0">
-                                <span class="kpi-icon"
-                                      th:classappend="${ligne.type.toString() == 'RECETTE'} ? 'bg-soft-green' : 'bg-soft-red'"
-                                      style="width: 2.2rem; height: 2.2rem; font-size: .95rem;">
-                                    <i class="bi"
-                                       th:classappend="${ligne.type.toString() == 'RECETTE'} ? 'bi-arrow-down-left' : 'bi-arrow-up-right'"></i>
-                                </span>
-                                <div class="min-w-0">
-                                    <div class="fw-semibold text-truncate" th:text="${ligne.libelle}">Billetterie</div>
-                                    <div class="small text-muted" th:text="${#temporals.format(ligne.dateOperation, 'dd/MM/yyyy')}">01/01/2026</div>
-                                </div>
-                            </div>
-                            <div class="text-end">
-                                <div class="money"
-                                     th:classappend="${ligne.type.toString() == 'RECETTE'} ? 'money-positive' : 'money-negative'"
-                                     th:text="${#numbers.formatCurrency(ligne.montant)}">4 200,00 €</div>
-                                <div class="mt-1" th:replace="~{fragments/layout :: badgeLigne(${ligne.statut})}"></div>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
     </div>
 
-    <div class="card mt-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span><i class="bi bi-clock-history me-2 text-warning"></i>Documents récents</span>
-            <a class="btn btn-sm btn-outline-primary" th:href="@{/documents}">Ouvrir le mini-Drive</a>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                    <tr>
-                        <th class="ps-4">Document</th>
-                        <th>Dossier</th>
-                        <th>Type</th>
-                        <th>Statut</th>
-                        <th class="text-end pe-4">Date</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="document : ${derniersDocuments}">
-                        <td class="ps-4">
-                            <a class="fw-semibold text-decoration-none text-dark"
-                               th:href="@{/documents/{id}(id=${document.id})}"
-                               th:text="${document.titre}">Statuts</a>
-                        </td>
-                        <td class="small text-muted"
-                            th:text="${document.dossier != null ? document.dossier.nom : 'Sans dossier'}">Gouvernance</td>
-                        <td>
-                            <span th:replace="~{fragments/layout :: badgeTypeDocument(${document.type})}"></span>
-                        </td>
-                        <td>
-                            <span th:replace="~{fragments/layout :: badgeDocument(${document.statut})}"></span>
-                        </td>
-                        <td class="text-end pe-4 small text-muted"
-                            th:text="${#temporals.format(document.dateCreation, 'dd/MM/yyyy')}">01/01/2026</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
 </main>
 
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

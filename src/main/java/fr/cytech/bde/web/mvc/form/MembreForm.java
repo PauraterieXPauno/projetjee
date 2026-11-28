@@ -26,7 +26,7 @@ public class MembreForm {
 
     @NotBlank(message = "La promotion est obligatoire.")
     @Size(max = 40, message = "La promotion ne peut pas dépasser 40 caractères.")
-    private String promotion;
+    private String promotion = "ING2";
 
     public static MembreForm depuis(MembreBureau membre) {
         MembreForm form = new MembreForm();

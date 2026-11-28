@@ -55,7 +55,7 @@
                     <div class="col-md-6">
                         <label class="form-label" for="promotion">Promotion <span class="text-danger">*</span></label>
                         <input class="form-control" id="promotion" type="text" th:field="*{promotion}"
-                               th:classappend="${#fields.hasErrors('promotion')} ? 'is-invalid'" placeholder="TC 2026">
+                               th:classappend="${#fields.hasErrors('promotion')} ? 'is-invalid'" placeholder="ING2">
                         <div class="invalid-feedback" th:errors="*{promotion}">Promotion invalide.</div>
                     </div>
                 </div>
@@ -72,7 +72,6 @@
     </div>
 </main>
 
-<footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

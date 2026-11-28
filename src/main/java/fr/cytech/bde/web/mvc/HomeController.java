@@ -33,10 +33,7 @@ public class HomeController {
     @GetMapping("/")
     public String tableauDeBord(Model model) {
         model.addAttribute("synthese", tresorerieService.synthese());
-        model.addAttribute("dernieresLignes", tresorerieService.dernieres(6));
         model.addAttribute("prochainsEvenements", evenementService.prochains(4));
-        model.addAttribute("derniersDocuments",
-                documentService.rechercher(null, null, null, null).stream().limit(5).toList());
         model.addAttribute("nombreMembres", membreService.compter());
         model.addAttribute("nombreEvenements", evenementService.compter());
         model.addAttribute("nombreDocuments", documentService.compter());

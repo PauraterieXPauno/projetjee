@@ -56,12 +56,12 @@ public class DataInitializer implements CommandLineRunner {
         LocalDate aujourdHui = LocalDate.now();
 
         // --- Membres et habilitations (relation 1-1) ---
-        MembreBureau lea = membre("Bernard", "Léa", "lea.bernard@bde-cytech.fr", "Présidente", "TC 2026");
-        MembreBureau nathan = membre("Petit", "Nathan", "nathan.petit@bde-cytech.fr", "Trésorier", "TC 2026");
-        MembreBureau ines = membre("Moreau", "Inès", "ines.moreau@bde-cytech.fr", "Secrétaire générale", "ING 2027");
-        MembreBureau hugo = membre("Dubois", "Hugo", "hugo.dubois@bde-cytech.fr", "Vice-président événements", "TC 2026");
-        MembreBureau sarah = membre("Leroy", "Sarah", "sarah.leroy@bde-cytech.fr", "Responsable communication", "ING 2027");
-        MembreBureau adam = membre("Fontaine", "Adam", "adam.fontaine@bde-cytech.fr", "Responsable partenariats", "TC 2025");
+        MembreBureau lea = membre("Bernard", "Léa", "lea.bernard@bde-cytech.fr", "Présidente", "ING2");
+        MembreBureau nathan = membre("Petit", "Nathan", "nathan.petit@bde-cytech.fr", "Trésorier", "ING2");
+        MembreBureau ines = membre("Moreau", "Inès", "ines.moreau@bde-cytech.fr", "Secrétaire générale", "ING2");
+        MembreBureau hugo = membre("Dubois", "Hugo", "hugo.dubois@bde-cytech.fr", "Vice-président événements", "ING2");
+        MembreBureau sarah = membre("Leroy", "Sarah", "sarah.leroy@bde-cytech.fr", "Responsable communication", "ING2");
+        MembreBureau adam = membre("Fontaine", "Adam", "adam.fontaine@bde-cytech.fr", "Responsable partenariats", "ING2");
 
         lea.setHabilitation(new Habilitation(new BigDecimal("2000.00"), true, aujourdHui.minusMonths(4)));
         nathan.setHabilitation(new Habilitation(new BigDecimal("1500.00"), true, aujourdHui.minusMonths(4)));
