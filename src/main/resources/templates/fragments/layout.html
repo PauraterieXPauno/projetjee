@@ -10,50 +10,42 @@
 </head>
 <body>
 
-<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark app-navbar sticky-top">
-    <div class="container">
-        <a class="navbar-brand d-flex align-items-center gap-2" th:href="@{/}">
-            <span class="brand-mark">BDE</span>
-            <span>Manager</span>
+<aside th:fragment="navbar" class="app-navbar app-sidebar" aria-label="Navigation principale">
+    <a class="sidebar-brand" th:href="@{/}" title="Accueil">
+        <span class="brand-mark">BDE</span><span class="sidebar-brand-name">Manager</span>
+    </a>
+    <div class="sidebar-navigation" id="navigationPrincipale">
+        <ul class="navbar-nav sidebar-nav">
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${navActif == 'accueil'} ? 'active'"
+                   th:href="@{/}" title="Tableau de bord"><i class="bi bi-grid-1x2"></i><span>Tableau de bord</span></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${navActif == 'membres'} ? 'active'"
+                   th:href="@{/membres}" title="Membres"><i class="bi bi-people"></i><span>Membres</span></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${navActif == 'evenements'} ? 'active'"
+                   th:href="@{/evenements}" title="Événements"><i class="bi bi-calendar-event"></i><span>Événements</span></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${navActif == 'tresorerie'} ? 'active'"
+                   th:href="@{/tresorerie}" title="Trésorerie"><i class="bi bi-cash-stack"></i><span>Trésorerie</span></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${navActif == 'documents'} ? 'active'"
+                   th:href="@{/documents}" title="Documents"><i class="bi bi-files"></i><span>Documents</span></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${navActif == 'dossiers'} ? 'active'"
+                   th:href="@{/dossiers}" title="Dossiers"><i class="bi bi-folder2-open"></i><span>Dossiers</span></a>
+            </li>
+        </ul>
+        <a class="btn btn-sm btn-accent sidebar-action" th:href="@{/tresorerie/nouveau}" title="Nouvelle opération">
+            <i class="bi bi-plus-lg"></i><span>Nouvelle opération</span>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#navigationPrincipale" aria-controls="navigationPrincipale"
-                aria-expanded="false" aria-label="Ouvrir la navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navigationPrincipale">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item">
-                    <a class="nav-link" th:classappend="${navActif == 'accueil'} ? 'active'"
-                       th:href="@{/}"><i class="bi bi-grid-1x2 me-1"></i>Tableau de bord</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:classappend="${navActif == 'membres'} ? 'active'"
-                       th:href="@{/membres}"><i class="bi bi-people me-1"></i>Membres</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:classappend="${navActif == 'evenements'} ? 'active'"
-                       th:href="@{/evenements}"><i class="bi bi-calendar-event me-1"></i>Événements</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:classappend="${navActif == 'tresorerie'} ? 'active'"
-                       th:href="@{/tresorerie}"><i class="bi bi-cash-stack me-1"></i>Trésorerie</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:classappend="${navActif == 'documents'} ? 'active'"
-                       th:href="@{/documents}"><i class="bi bi-files me-1"></i>Documents</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:classappend="${navActif == 'dossiers'} ? 'active'"
-                       th:href="@{/dossiers}"><i class="bi bi-folder2-open me-1"></i>Dossiers</a>
-                </li>
-            </ul>
-            <a class="btn btn-sm btn-accent" th:href="@{/tresorerie/nouveau}">
-                <i class="bi bi-plus-lg me-1"></i>Nouvelle opération
-            </a>
-        </div>
     </div>
-</nav>
+</aside>
 
 <div th:fragment="flash">
     <div th:if="${succes}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
