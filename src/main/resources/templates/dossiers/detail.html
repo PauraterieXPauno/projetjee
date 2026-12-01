@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4 py-lg-5">
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
     <div th:replace="~{fragments/layout :: flash}"></div>
 
     <div class="page-header">
@@ -49,6 +49,7 @@
                     </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(documents)}">
                         <table class="table table-hover">
+                            <caption class="visually-hidden">Documents rattachés à ce dossier</caption>
                             <thead>
                             <tr>
                                 <th class="ps-4">Document</th>
@@ -76,14 +77,15 @@
                                 <td class="text-end pe-4">
                                     <div class="d-inline-flex gap-1">
                                         <a class="btn btn-sm btn-outline-primary"
-                                           th:href="@{/documents/{id}(id=${document.id})}" title="Consulter">
-                                            <i class="bi bi-eye"></i>
+                                           th:href="@{/documents/{id}(id=${document.id})}" title="Consulter"
+                                           aria-label="Consulter le document">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
                                         </a>
                                         <form method="post"
                                               th:action="@{/dossiers/{id}/documents/{documentId}/detacher(id=${dossier.id}, documentId=${document.id})}">
                                             <button class="btn btn-sm btn-outline-danger" type="submit"
-                                                    title="Dissocier du dossier">
-                                                <i class="bi bi-link-45deg"></i>
+                                                    title="Dissocier du dossier" aria-label="Dissocier le document du dossier">
+                                                <i class="bi bi-link-45deg" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                     </div>

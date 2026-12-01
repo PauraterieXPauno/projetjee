@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4 py-lg-5">
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
     <div th:replace="~{fragments/layout :: flash}"></div>
 
     <div class="page-header">
@@ -116,8 +116,9 @@
             </div>
             <div class="col-lg-2 d-flex gap-2">
                 <button class="btn btn-primary flex-grow-1" type="submit">Filtrer</button>
-                <a class="btn btn-outline-secondary" th:href="@{/tresorerie}" title="Réinitialiser">
-                    <i class="bi bi-arrow-counterclockwise"></i>
+                <a class="btn btn-outline-secondary" th:href="@{/tresorerie}" title="Réinitialiser"
+                   aria-label="Réinitialiser les filtres">
+                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
@@ -138,6 +139,7 @@
             </div>
             <div class="table-responsive" th:unless="${#lists.isEmpty(lignes)}">
                 <table class="table table-hover">
+                    <caption class="visually-hidden">Journal des opérations de trésorerie</caption>
                     <thead>
                     <tr>
                         <th class="ps-4">Opération</th>
@@ -162,7 +164,7 @@
                                     <span class="mx-1">·</span>
                                     <a class="text-decoration-none"
                                        th:href="@{/documents/{id}(id=${ligne.documentJustificatif.id})}"
-                                       title="Justificatif"><i class="bi bi-paperclip"></i></a>
+                                       title="Justificatif" aria-label="Ouvrir le justificatif"><i class="bi bi-paperclip" aria-hidden="true"></i></a>
                                 </span>
                             </div>
                         </td>
@@ -181,24 +183,28 @@
                             <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
                                 <form th:if="${ligne.statut.toString() != 'VALIDEE'}" method="post"
                                       th:action="@{/tresorerie/{id}/valider(id=${ligne.id})}">
-                                    <button class="btn btn-sm btn-outline-success" type="submit" title="Valider">
-                                        <i class="bi bi-check2"></i>
+                                    <button class="btn btn-sm btn-outline-success" type="submit" title="Valider"
+                                            aria-label="Valider la ligne de trésorerie">
+                                        <i class="bi bi-check2" aria-hidden="true"></i>
                                     </button>
                                 </form>
                                 <form th:if="${ligne.statut.toString() != 'REJETEE'}" method="post"
                                       th:action="@{/tresorerie/{id}/rejeter(id=${ligne.id})}">
-                                    <button class="btn btn-sm btn-outline-danger" type="submit" title="Rejeter">
-                                        <i class="bi bi-x-lg"></i>
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" title="Rejeter"
+                                            aria-label="Rejeter la ligne de trésorerie">
+                                        <i class="bi bi-x-lg" aria-hidden="true"></i>
                                     </button>
                                 </form>
                                 <a class="btn btn-sm btn-outline-primary"
-                                   th:href="@{/tresorerie/{id}/modifier(id=${ligne.id})}" title="Modifier">
-                                    <i class="bi bi-pencil"></i>
+                                   th:href="@{/tresorerie/{id}/modifier(id=${ligne.id})}" title="Modifier"
+                                   aria-label="Modifier la ligne de trésorerie">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
                                 </a>
                                 <form method="post" th:action="@{/tresorerie/{id}/supprimer(id=${ligne.id})}"
                                       onsubmit="return confirm('Supprimer cette ligne de trésorerie ?');">
-                                    <button class="btn btn-sm btn-outline-secondary" type="submit" title="Supprimer">
-                                        <i class="bi bi-trash3"></i>
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" title="Supprimer"
+                                            aria-label="Supprimer la ligne de trésorerie">
+                                        <i class="bi bi-trash3" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             </div>

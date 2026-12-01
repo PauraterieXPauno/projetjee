@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4 py-lg-5">
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
     <div th:replace="~{fragments/layout :: flash}"></div>
 
     <div class="page-header">
@@ -92,6 +92,7 @@
                     </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(lignesTresorerie)}">
                         <table class="table table-hover">
+                            <caption class="visually-hidden">Lignes de trésorerie utilisant ce document comme justificatif</caption>
                             <thead>
                             <tr>
                                 <th class="ps-4">Ligne</th>
@@ -190,8 +191,9 @@
                                th:text="${relecteur.nomComplet}">Léa Bernard</a>
                             <form method="post"
                                   th:action="@{/documents/{id}/relecteurs/{membreId}/supprimer(id=${document.id}, membreId=${relecteur.id})}">
-                                <button class="btn-chip-remove" type="submit" title="Dissocier">
-                                    <i class="bi bi-x-lg"></i>
+                                <button class="btn-chip-remove" type="submit" title="Dissocier"
+                                        aria-label="Retirer ce relecteur">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                                 </button>
                             </form>
                         </span>
