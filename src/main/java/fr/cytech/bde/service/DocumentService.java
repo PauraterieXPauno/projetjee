@@ -9,10 +9,14 @@ import fr.cytech.bde.repository.DocumentAdminRepository;
 import fr.cytech.bde.repository.DossierAdminRepository;
 import fr.cytech.bde.repository.LigneTresorerieRepository;
 import fr.cytech.bde.repository.MembreBureauRepository;
+import fr.cytech.bde.service.StockageFichierService.FichierStocke;
+import fr.cytech.bde.service.dto.FichierDocument;
 import fr.cytech.bde.service.exception.BusinessException;
 import fr.cytech.bde.service.exception.ResourceNotFoundException;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -27,15 +31,18 @@ public class DocumentService {
     private final DossierAdminRepository dossierRepository;
     private final MembreBureauRepository membreRepository;
     private final LigneTresorerieRepository ligneRepository;
+    private final StockageFichierService stockageFichier;
 
     public DocumentService(DocumentAdminRepository documentRepository,
                            DossierAdminRepository dossierRepository,
                            MembreBureauRepository membreRepository,
-                           LigneTresorerieRepository ligneRepository) {
+                           LigneTresorerieRepository ligneRepository,
+                           StockageFichierService stockageFichier) {
         this.documentRepository = documentRepository;
         this.dossierRepository = dossierRepository;
         this.membreRepository = membreRepository;
         this.ligneRepository = ligneRepository;
+        this.stockageFichier = stockageFichier;
     }
 
     public List<DocumentAdmin> rechercher(String recherche, TypeDocument type,
@@ -72,18 +79,36 @@ public class DocumentService {
     @Transactional
     public DocumentAdmin creer(String titre, TypeDocument type, String reference,
                                LocalDate dateCreation, Long dossierId) {
-        DocumentAdmin document = new DocumentAdmin(
-                titre.trim(),
-                type,
-                nettoyer(reference),
-                dateCreation == null ? LocalDate.now() : dateCreation
-        );
-        document.setStatut(StatutDocument.BROUILLON);
-        if (dossierId != null) {
-            document.setDossier(dossierRepository.findById(dossierId)
-                    .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId)));
+        return creer(titre, type, reference, dateCreation, dossierId, null);
+    }
+
+    @Transactional
+    public DocumentAdmin creer(String titre, TypeDocument type, String reference,
+                               LocalDate dateCreation, Long dossierId, MultipartFile fichier) {
+        FichierStocke fichierStocke = null;
+        try {
+            DocumentAdmin document = new DocumentAdmin(
+                    titre.trim(),
+                    type,
+                    nettoyer(reference),
+                    dateCreation == null ? LocalDate.now() : dateCreation
+            );
+            document.setStatut(StatutDocument.BROUILLON);
+            if (dossierId != null) {
+                document.setDossier(dossierRepository.findById(dossierId)
+                        .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId)));
+            }
+            if (fichier != null && !fichier.isEmpty()) {
+                fichierStocke = stockageFichier.enregistrer(fichier);
+                appliquerFichier(document, fichierStocke);
+            }
+            return documentRepository.saveAndFlush(document);
+        } catch (RuntimeException exception) {
+            if (fichierStocke != null) {
+                stockageFichier.supprimer(fichierStocke.nomStocke());
+            }
+            throw exception;
         }
-        return documentRepository.save(document);
     }
 
     @Transactional
@@ -97,9 +122,32 @@ public class DocumentService {
     @Transactional
     public DocumentAdmin modifier(Long id, String titre, TypeDocument type, String reference,
                                   LocalDate dateCreation, Long dossierId) {
+        return modifier(id, titre, type, reference, dateCreation, dossierId, null);
+    }
+
+    @Transactional
+    public DocumentAdmin modifier(Long id, String titre, TypeDocument type, String reference,
+                                  LocalDate dateCreation, Long dossierId, MultipartFile fichier) {
         DocumentAdmin document = trouver(id);
-        appliquerChamps(document, titre, type, reference, dateCreation, dossierId);
-        return documentRepository.save(document);
+        FichierStocke fichierStocke = null;
+        String ancienNomStocke = document.getNomFichierStocke();
+        try {
+            appliquerChamps(document, titre, type, reference, dateCreation, dossierId);
+            if (fichier != null && !fichier.isEmpty()) {
+                fichierStocke = stockageFichier.enregistrer(fichier);
+                appliquerFichier(document, fichierStocke);
+            }
+            DocumentAdmin enregistre = documentRepository.saveAndFlush(document);
+            if (fichierStocke != null) {
+                stockageFichier.supprimer(ancienNomStocke);
+            }
+            return enregistre;
+        } catch (RuntimeException exception) {
+            if (fichierStocke != null) {
+                stockageFichier.supprimer(fichierStocke.nomStocke());
+            }
+            throw exception;
+        }
     }
 
     @Transactional
@@ -167,6 +215,34 @@ public class DocumentService {
         return documentRepository.save(document);
     }
 
+    public FichierDocument trouverFichier(Long id) {
+        DocumentAdmin document = trouver(id);
+        if (!document.isFichierPresent()) {
+            throw new BusinessException("Ce document ne possède pas de fichier joint.");
+        }
+        Resource ressource = stockageFichier.charger(document.getNomFichierStocke());
+        long taille = document.getTailleFichier() == null ? 0L : document.getTailleFichier();
+        return new FichierDocument(
+                ressource,
+                document.getNomFichierOriginal(),
+                document.getTypeMime(),
+                taille
+        );
+    }
+
+    @Transactional
+    public DocumentAdmin supprimerFichier(Long id) {
+        DocumentAdmin document = trouver(id);
+        if (!document.isFichierPresent()) {
+            throw new BusinessException("Ce document ne possède pas de fichier joint.");
+        }
+        String nomStocke = document.getNomFichierStocke();
+        document.detacherFichier();
+        DocumentAdmin enregistre = documentRepository.saveAndFlush(document);
+        stockageFichier.supprimer(nomStocke);
+        return enregistre;
+    }
+
     @Transactional
     public void supprimer(Long id) {
         DocumentAdmin document = trouver(id);
@@ -174,7 +250,10 @@ public class DocumentService {
             throw new BusinessException(
                     "Impossible de supprimer ce document : il sert de justificatif à des lignes de trésorerie.");
         }
+        String nomStocke = document.getNomFichierStocke();
         documentRepository.delete(document);
+        documentRepository.flush();
+        stockageFichier.supprimer(nomStocke);
     }
 
     public long compter() {
@@ -193,6 +272,15 @@ public class DocumentService {
         document.setDateCreation(dateCreation == null ? document.getDateCreation() : dateCreation);
         document.setDossier(dossierId == null ? null : dossierRepository.findById(dossierId)
                 .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId)));
+    }
+
+    private void appliquerFichier(DocumentAdmin document, FichierStocke fichierStocke) {
+        document.attacherFichier(
+                fichierStocke.nomOriginal(),
+                fichierStocke.nomStocke(),
+                fichierStocke.typeMime(),
+                fichierStocke.taille()
+        );
     }
 
     private void appliquerTransition(DocumentAdmin document, StatutDocument cible) {

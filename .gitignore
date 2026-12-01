@@ -3,6 +3,9 @@ target/
 
 ### Base H2 générée au démarrage ###
 data/
+
+### Pièces jointes uploadées ###
+uploads/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

@@ -10,6 +10,7 @@ public record DocumentSummary(
         String titre,
         TypeDocument type,
         StatutDocument statut,
-        LocalDate dateCreation
+        LocalDate dateCreation,
+        boolean fichierPresent
 ) {
 }

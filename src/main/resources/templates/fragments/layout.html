@@ -94,5 +94,12 @@
 <span th:fragment="badgeTypeDocument(type)" class="badge text-bg-light border"
       th:text="${type.libelle}">Type</span>
 
+<span th:fragment="tailleFichier(octets)" th:if="${octets != null}"
+      th:text="${octets >= 1048576
+          ? #numbers.formatDecimal(octets / 1048576.0, 1, 1) + ' Mo'
+          : (octets >= 1024
+              ? #numbers.formatDecimal(octets / 1024.0, 1, 0) + ' Ko'
+              : octets + ' o')}">1,2 Mo</span>
+
 </body>
 </html>

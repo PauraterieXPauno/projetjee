@@ -101,6 +101,11 @@
                                     <a class="fw-semibold text-decoration-none text-dark"
                                        th:href="@{/documents/{id}(id=${document.id})}"
                                        th:text="${document.titre}">Statuts du BDE</a>
+                                    <span th:if="${document.fichierPresent}"
+                                          class="badge text-bg-light border ms-1" title="Fichier joint">
+                                        <i class="bi bi-paperclip" aria-hidden="true"></i>
+                                        <span class="visually-hidden">Fichier joint</span>
+                                    </span>
                                     <div class="small text-muted"
                                          th:text="${#temporals.format(document.dateCreation, 'dd/MM/yyyy')}">01/01/2026</div>
                                 </div>
@@ -121,6 +126,11 @@
                         </td>
                         <td class="text-end pe-4">
                             <div class="d-inline-flex gap-1">
+                                <a th:if="${document.fichierPresent}" class="btn btn-sm btn-outline-secondary"
+                                   th:href="@{/documents/{id}/fichier(id=${document.id})}"
+                                   title="Télécharger le fichier" aria-label="Télécharger le fichier joint">
+                                    <i class="bi bi-download" aria-hidden="true"></i>
+                                </a>
                                 <a class="btn btn-sm btn-outline-primary" th:href="@{/documents/{id}(id=${document.id})}"
                                    title="Consulter" aria-label="Consulter le document"><i class="bi bi-eye" aria-hidden="true"></i></a>
                                 <a class="btn btn-sm btn-outline-primary"

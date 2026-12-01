@@ -110,7 +110,8 @@ public class ApiMapper {
                 document.getTitre(),
                 document.getType(),
                 document.getStatut(),
-                document.getDateCreation()
+                document.getDateCreation(),
+                document.isFichierPresent()
         );
     }
 
@@ -132,6 +133,9 @@ public class ApiMapper {
                 document.getType(),
                 document.getStatut(),
                 document.getReference(),
+                document.getNomFichierOriginal(),
+                document.getTypeMime(),
+                document.getTailleFichier(),
                 document.getDateCreation(),
                 dossierSummary(document.getDossier()),
                 relecteurs
