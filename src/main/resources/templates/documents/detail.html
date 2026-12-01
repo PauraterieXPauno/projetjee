@@ -9,7 +9,6 @@
 
     <div class="page-header">
         <div>
-            <div class="page-kicker">Document administratif</div>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <h1 class="page-title" th:text="${document.titre}">Statuts du BDE</h1>
                 <span th:replace="~{fragments/layout :: badgeDocument(${document.statut})}"></span>
@@ -148,8 +147,7 @@
                                    th:href="@{/documents/{id}/fichier(id=${document.id})}"
                                    th:text="${document.nomFichierOriginal}">facture.pdf</a>
                                 <div class="small text-muted">
-                                    <span th:text="${#strings.toUpperCase(
-                                        #strings.substringAfterLast(document.nomFichierOriginal, '.'))}">PDF</span>
+                                    <span th:text="${document.extensionFichier}">PDF</span>
                                     <span class="mx-1">·</span>
                                     <span th:replace="~{fragments/layout :: tailleFichier(${document.tailleFichier})}"></span>
                                 </div>
