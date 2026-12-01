@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${titrePage})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title" th:text="${titrePage}">Nouveau document</h1>
+            <p class="page-subtitle">Le document est créé au statut « Brouillon ». Son circuit de validation se gère ensuite depuis sa fiche.</p>
+        </div>
+        <a class="btn btn-outline-secondary"
+           th:href="${documentId != null} ? @{/documents/{id}(id=${documentId})} : @{/documents}">
+            <i class="bi bi-arrow-left me-1"></i>Retour
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-4">
+            <form method="post" th:action="${action}" th:object="${documentForm}"
+                  enctype="multipart/form-data">
+                <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}">
+                    <div class="fw-bold mb-1">Le formulaire contient des erreurs.</div>
+                    <ul class="mb-0 small">
+                        <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Erreur</li>
+                    </ul>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label" for="titre">Titre du document <span class="text-danger">*</span></label>
+                        <input class="form-control" id="titre" type="text" th:field="*{titre}"
+                               th:classappend="${#fields.hasErrors('titre')} ? 'is-invalid'"
+                               placeholder="Facture traiteur - gala">
+                        <div class="invalid-feedback" th:errors="*{titre}">Titre invalide.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="type">Type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="type" th:field="*{type}"
+                                th:classappend="${#fields.hasErrors('type')} ? 'is-invalid'">
+                            <option value="">Sélectionner…</option>
+                            <option th:each="t : ${typesDocument}" th:value="${t}" th:text="${t.libelle}">Facture</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{type}">Type obligatoire.</div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="reference">Référence ou lien externe</label>
+                        <input class="form-control" id="reference" type="text" th:field="*{reference}"
+                               placeholder="https://drive.bde.fr/…">
+                        <div class="form-text">Optionnel. Vous pouvez également joindre un fichier ci-dessous.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="dateCreation">Date de création</label>
+                        <input class="form-control" id="dateCreation" type="date" th:field="*{dateCreation}"
+                               th:classappend="${#fields.hasErrors('dateCreation')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{dateCreation}">Date invalide.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="dossierId">Dossier</label>
+                        <select class="form-select" id="dossierId" th:field="*{dossierId}">
+                            <option value="">Sans dossier</option>
+                            <option th:each="d : ${dossiers}" th:value="${d.id}" th:text="${d.nom}">Comptabilité</option>
+                        </select>
+                        <div class="form-text">Le dossier peut aussi être associé ultérieurement.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="fichier">Fichier joint</label>
+                        <input class="form-control" id="fichier" name="fichier" type="file"
+                               accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp">
+                        <div class="form-text">
+                            PDF, images, documents Office, TXT ou CSV. Taille maximale : 10 Mo.
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2"
+                             th:if="${document != null && document.fichierPresent}">
+                            <i class="bi bi-paperclip text-muted" aria-hidden="true"></i>
+                            <a class="text-decoration-none text-break"
+                               th:href="@{/documents/{id}/fichier(id=${document.id})}"
+                               th:text="${document.nomFichierOriginal}">facture.pdf</a>
+                            <span class="badge text-bg-light border">
+                                <span th:replace="~{fragments/layout :: tailleFichier(${document.tailleFichier})}"></span>
+                            </span>
+                        </div>
+                        <div class="form-text" th:if="${document != null && document.fichierPresent}">
+                            Laisser vide pour conserver le fichier actuel. Sélectionnez un nouveau fichier pour le remplacer.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a class="btn btn-outline-secondary"
+                       th:href="${documentId != null} ? @{/documents/{id}(id=${documentId})} : @{/documents}">Annuler</a>
+                    <button class="btn btn-primary" type="submit">
+                        <i class="bi bi-check-lg me-1"></i>Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
