@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4 py-lg-5">
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
     <div th:replace="~{fragments/layout :: flash}"></div>
 
     <div class="page-header">
@@ -37,8 +37,9 @@
             </div>
             <div class="col-md-3 d-flex gap-2">
                 <button class="btn btn-primary flex-grow-1" type="submit">Filtrer</button>
-                <a class="btn btn-outline-secondary" th:href="@{/evenements}" title="Réinitialiser">
-                    <i class="bi bi-arrow-counterclockwise"></i>
+                <a class="btn btn-outline-secondary" th:href="@{/evenements}" title="Réinitialiser"
+                   aria-label="Réinitialiser les filtres">
+                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
@@ -117,7 +118,7 @@
                             Ouvrir le dossier
                         </a>
                         <a class="btn btn-sm btn-outline-primary" th:href="@{/evenements/{id}/modifier(id=${evenement.id})}"
-                           title="Modifier"><i class="bi bi-pencil"></i></a>
+                           title="Modifier" aria-label="Modifier l'événement"><i class="bi bi-pencil" aria-hidden="true"></i></a>
                     </div>
                 </div>
             </div>

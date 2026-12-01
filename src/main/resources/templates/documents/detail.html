@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4 py-lg-5">
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
     <div th:replace="~{fragments/layout :: flash}"></div>
 
     <div class="page-header">
@@ -92,6 +92,7 @@
                     </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(lignesTresorerie)}">
                         <table class="table table-hover">
+                            <caption class="visually-hidden">Lignes de trésorerie utilisant ce document comme justificatif</caption>
                             <thead>
                             <tr>
                                 <th class="ps-4">Ligne</th>
@@ -126,6 +127,54 @@
         </div>
 
         <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-paperclip me-2 text-warning"></i>Fichier joint</span>
+                    <span th:if="${document.fichierPresent}" class="badge text-bg-light border">1</span>
+                </div>
+                <div class="card-body">
+                    <div th:if="${!document.fichierPresent}">
+                        <p class="small text-muted mb-3">Aucun fichier n'est joint à ce document.</p>
+                        <a class="btn btn-outline-primary w-100"
+                           th:href="@{/documents/{id}/modifier(id=${document.id})}">
+                            <i class="bi bi-paperclip me-1"></i>Ajouter un fichier
+                        </a>
+                    </div>
+                    <div th:if="${document.fichierPresent}">
+                        <div class="d-flex align-items-start gap-2 mb-3">
+                            <span class="doc-icon flex-shrink-0"><i class="bi bi-file-earmark-arrow-down"></i></span>
+                            <div style="min-width: 0;">
+                                <a class="fw-semibold text-decoration-none text-break"
+                                   th:href="@{/documents/{id}/fichier(id=${document.id})}"
+                                   th:text="${document.nomFichierOriginal}">facture.pdf</a>
+                                <div class="small text-muted">
+                                    <span th:text="${#strings.toUpperCase(
+                                        #strings.substringAfterLast(document.nomFichierOriginal, '.'))}">PDF</span>
+                                    <span class="mx-1">·</span>
+                                    <span th:replace="~{fragments/layout :: tailleFichier(${document.tailleFichier})}"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a class="btn btn-primary" th:href="@{/documents/{id}/fichier(id=${document.id})}">
+                                <i class="bi bi-download me-1"></i>Télécharger
+                            </a>
+                            <a class="btn btn-outline-secondary"
+                               th:href="@{/documents/{id}/modifier(id=${document.id})}">
+                                <i class="bi bi-arrow-repeat me-1"></i>Remplacer le fichier
+                            </a>
+                            <form method="post"
+                                  th:action="@{/documents/{id}/fichier/supprimer(id=${document.id})}"
+                                  onsubmit="return confirm('Supprimer le fichier joint ? Le document restera présent.');">
+                                <button class="btn btn-outline-danger w-100" type="submit">
+                                    <i class="bi bi-trash3 me-1"></i>Supprimer le fichier
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="card mb-4">
                 <div class="card-header"><i class="bi bi-info-circle me-2 text-warning"></i>Informations</div>
                 <div class="card-body">
@@ -190,8 +239,9 @@
                                th:text="${relecteur.nomComplet}">Léa Bernard</a>
                             <form method="post"
                                   th:action="@{/documents/{id}/relecteurs/{membreId}/supprimer(id=${document.id}, membreId=${relecteur.id})}">
-                                <button class="btn-chip-remove" type="submit" title="Dissocier">
-                                    <i class="bi bi-x-lg"></i>
+                                <button class="btn-chip-remove" type="submit" title="Dissocier"
+                                        aria-label="Retirer ce relecteur">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                                 </button>
                             </form>
                         </span>

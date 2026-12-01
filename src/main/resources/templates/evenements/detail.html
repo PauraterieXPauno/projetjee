@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4 py-lg-5">
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
     <div th:replace="~{fragments/layout :: flash}"></div>
 
     <div class="page-header">
@@ -138,6 +138,7 @@
                     </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(lignes)}">
                         <table class="table table-hover">
+                            <caption class="visually-hidden">Lignes de trésorerie de cet événement</caption>
                             <thead>
                             <tr>
                                 <th class="ps-4">Opération</th>
@@ -169,26 +170,30 @@
                                         <form th:if="${ligne.statut.toString() != 'VALIDEE'}" method="post"
                                               th:action="@{/tresorerie/{id}/valider(id=${ligne.id})}">
                                             <input type="hidden" name="retour" th:value="|/evenements/${evenement.id}|">
-                                            <button class="btn btn-sm btn-outline-success" type="submit" title="Valider explicitement">
-                                                <i class="bi bi-check2"></i>
+                                            <button class="btn btn-sm btn-outline-success" type="submit" title="Valider explicitement"
+                                                    aria-label="Valider explicitement la ligne">
+                                                <i class="bi bi-check2" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                         <form th:if="${ligne.statut.toString() != 'REJETEE'}" method="post"
                                               th:action="@{/tresorerie/{id}/rejeter(id=${ligne.id})}">
                                             <input type="hidden" name="retour" th:value="|/evenements/${evenement.id}|">
-                                            <button class="btn btn-sm btn-outline-danger" type="submit" title="Rejeter la ligne">
-                                                <i class="bi bi-x-lg"></i>
+                                            <button class="btn btn-sm btn-outline-danger" type="submit" title="Rejeter la ligne"
+                                                    aria-label="Rejeter la ligne">
+                                                <i class="bi bi-x-lg" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                         <form method="post" th:action="@{/tresorerie/{id}/detacher(id=${ligne.id})}">
                                             <input type="hidden" name="retour" th:value="|/evenements/${evenement.id}|">
-                                            <button class="btn btn-sm btn-outline-secondary" type="submit" title="Détacher de l'événement">
-                                                <i class="bi bi-link-45deg"></i>
+                                            <button class="btn btn-sm btn-outline-secondary" type="submit" title="Détacher de l'événement"
+                                                    aria-label="Détacher la ligne de l'événement">
+                                                <i class="bi bi-link-45deg" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                         <a class="btn btn-sm btn-outline-primary"
-                                           th:href="@{/tresorerie/{id}/modifier(id=${ligne.id})}" title="Modifier">
-                                            <i class="bi bi-pencil"></i>
+                                           th:href="@{/tresorerie/{id}/modifier(id=${ligne.id})}" title="Modifier"
+                                           aria-label="Modifier la ligne">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
                                         </a>
                                     </div>
                                 </td>
@@ -317,8 +322,9 @@
                                th:text="${organisateur.nomComplet}">Léa Bernard</a>
                             <form method="post"
                                   th:action="@{/evenements/{id}/organisateurs/{membreId}/supprimer(id=${evenement.id}, membreId=${organisateur.id})}">
-                                <button class="btn-chip-remove" type="submit" title="Dissocier">
-                                    <i class="bi bi-x-lg"></i>
+                                <button class="btn-chip-remove" type="submit" title="Dissocier"
+                                        aria-label="Retirer cet organisateur">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                                 </button>
                             </form>
                         </span>

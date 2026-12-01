@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4 py-lg-5">
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
     <div th:replace="~{fragments/layout :: flash}"></div>
 
     <section class="card hero-card mb-4">
@@ -131,6 +131,7 @@
                     </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(prochainsEvenements)}">
                         <table class="table table-hover align-middle">
+                            <caption class="visually-hidden">Prochains événements du BDE</caption>
                             <tbody>
                             <tr th:each="evenement : ${prochainsEvenements}">
                                 <td class="ps-4" style="width: 4.5rem;">

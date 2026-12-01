@@ -12,6 +12,9 @@ public record DocumentResponse(
         TypeDocument type,
         StatutDocument statut,
         String reference,
+        String nomFichier,
+        String typeMime,
+        Long tailleFichier,
         LocalDate dateCreation,
         DossierSummary dossier,
         List<MembreSummary> relecteurs

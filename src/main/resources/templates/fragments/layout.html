@@ -10,51 +10,61 @@
 </head>
 <body>
 
-<aside th:fragment="navbar" class="app-navbar app-sidebar" aria-label="Navigation principale">
-    <a class="sidebar-brand" th:href="@{/}" title="Accueil">
-        <span class="brand-mark">BDE</span><span class="sidebar-brand-name">Manager</span>
-    </a>
-    <div class="sidebar-navigation" id="navigationPrincipale">
-        <ul class="navbar-nav sidebar-nav">
-            <li class="nav-item">
-                <a class="nav-link" th:classappend="${navActif == 'accueil'} ? 'active'"
-                   th:href="@{/}" title="Tableau de bord"><i class="bi bi-grid-1x2"></i><span>Tableau de bord</span></a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:classappend="${navActif == 'membres'} ? 'active'"
-                   th:href="@{/membres}" title="Membres"><i class="bi bi-people"></i><span>Membres</span></a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:classappend="${navActif == 'evenements'} ? 'active'"
-                   th:href="@{/evenements}" title="Événements"><i class="bi bi-calendar-event"></i><span>Événements</span></a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:classappend="${navActif == 'tresorerie'} ? 'active'"
-                   th:href="@{/tresorerie}" title="Trésorerie"><i class="bi bi-cash-stack"></i><span>Trésorerie</span></a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:classappend="${navActif == 'documents'} ? 'active'"
-                   th:href="@{/documents}" title="Documents"><i class="bi bi-files"></i><span>Documents</span></a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:classappend="${navActif == 'dossiers'} ? 'active'"
-                   th:href="@{/dossiers}" title="Dossiers"><i class="bi bi-folder2-open"></i><span>Dossiers</span></a>
-            </li>
-        </ul>
-        <a class="btn btn-sm btn-accent sidebar-action" th:href="@{/tresorerie/nouveau}" title="Nouvelle opération">
-            <i class="bi bi-plus-lg"></i><span>Nouvelle opération</span>
+<th:block th:fragment="navbar">
+    <a class="skip-link" href="#contenu">Aller au contenu principal</a>
+    <aside class="app-navbar app-sidebar" aria-label="Navigation principale">
+        <a class="sidebar-brand" th:href="@{/}" title="Accueil">
+            <span class="brand-mark">BDE</span><span class="sidebar-brand-name">Manager</span>
         </a>
-    </div>
-</aside>
+        <div class="sidebar-navigation" id="navigationPrincipale">
+            <ul class="navbar-nav sidebar-nav">
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${navActif == 'accueil'} ? 'active'"
+                       th:attr="aria-current=${navActif == 'accueil'} ? 'page' : null"
+                       th:href="@{/}" title="Tableau de bord"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Tableau de bord</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${navActif == 'membres'} ? 'active'"
+                       th:attr="aria-current=${navActif == 'membres'} ? 'page' : null"
+                       th:href="@{/membres}" title="Membres"><i class="bi bi-people" aria-hidden="true"></i><span>Membres</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${navActif == 'evenements'} ? 'active'"
+                       th:attr="aria-current=${navActif == 'evenements'} ? 'page' : null"
+                       th:href="@{/evenements}" title="Événements"><i class="bi bi-calendar-event" aria-hidden="true"></i><span>Événements</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${navActif == 'tresorerie'} ? 'active'"
+                       th:attr="aria-current=${navActif == 'tresorerie'} ? 'page' : null"
+                       th:href="@{/tresorerie}" title="Trésorerie"><i class="bi bi-cash-stack" aria-hidden="true"></i><span>Trésorerie</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${navActif == 'documents'} ? 'active'"
+                       th:attr="aria-current=${navActif == 'documents'} ? 'page' : null"
+                       th:href="@{/documents}" title="Documents"><i class="bi bi-files" aria-hidden="true"></i><span>Documents</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${navActif == 'dossiers'} ? 'active'"
+                       th:attr="aria-current=${navActif == 'dossiers'} ? 'page' : null"
+                       th:href="@{/dossiers}" title="Dossiers"><i class="bi bi-folder2-open" aria-hidden="true"></i><span>Dossiers</span></a>
+                </li>
+            </ul>
+            <a class="btn btn-sm btn-accent sidebar-action" th:href="@{/tresorerie/nouveau}" title="Nouvelle opération">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Nouvelle opération</span>
+            </a>
+        </div>
+    </aside>
+</th:block>
 
 <div th:fragment="flash">
-    <div th:if="${succes}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-        <i class="bi bi-check-circle-fill me-2"></i>
+    <div th:if="${succes}" class="alert alert-success alert-dismissible fade show shadow-sm"
+         role="status" aria-live="polite">
+        <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
         <span th:text="${succes}">Opération réussie.</span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
     <div th:if="${erreur}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
         <span th:text="${erreur}">Une erreur est survenue.</span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
@@ -62,6 +72,7 @@
 
 <th:block th:fragment="scripts">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/app.js}" defer></script>
 </th:block>
 
 <span th:fragment="badgeDocument(statut)" class="badge statut-badge"
@@ -82,6 +93,13 @@
 
 <span th:fragment="badgeTypeDocument(type)" class="badge text-bg-light border"
       th:text="${type.libelle}">Type</span>
+
+<span th:fragment="tailleFichier(octets)" th:if="${octets != null}"
+      th:text="${octets >= 1048576
+          ? #numbers.formatDecimal(octets / 1048576.0, 1, 1) + ' Mo'
+          : (octets >= 1024
+              ? #numbers.formatDecimal(octets / 1024.0, 1, 0) + ' Ko'
+              : octets + ' o')}">1,2 Mo</span>
 
 </body>
 </html>

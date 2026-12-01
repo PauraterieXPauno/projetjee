@@ -9,8 +9,11 @@ import fr.cytech.bde.service.MembreService;
 import fr.cytech.bde.service.TresorerieService;
 import fr.cytech.bde.service.exception.BusinessException;
 import fr.cytech.bde.service.exception.ResourceNotFoundException;
+import fr.cytech.bde.web.ReponseFichier;
 import fr.cytech.bde.web.mvc.form.DocumentForm;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -68,18 +72,20 @@ public class DocumentController {
 
     @PostMapping
     public String creer(@Valid @ModelAttribute("documentForm") DocumentForm form,
-                        BindingResult result, Model model, RedirectAttributes redirectAttributes) {
+                        BindingResult result,
+                        @RequestParam(value = "fichier", required = false) MultipartFile fichier,
+                        Model model, RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
             preparerFormulaire(form, null, model);
             return "documents/formulaire";
         }
         try {
             DocumentAdmin document = documentService.creer(form.getTitre(), form.getType(),
-                    form.getReference(), form.getDateCreation(), form.getDossierId());
+                    form.getReference(), form.getDateCreation(), form.getDossierId(), fichier);
             redirectAttributes.addFlashAttribute("succes",
                     "Le document a été créé au statut « Brouillon ».");
             return "redirect:/documents/" + document.getId();
-        } catch (ResourceNotFoundException exception) {
+        } catch (ResourceNotFoundException | BusinessException exception) {
             result.reject("business", exception.getMessage());
             preparerFormulaire(form, null, model);
             return "documents/formulaire";
@@ -92,27 +98,45 @@ public class DocumentController {
         return "documents/detail";
     }
 
+    @GetMapping("/{id}/fichier")
+    public ResponseEntity<Resource> telechargerFichier(@PathVariable Long id) {
+        return ReponseFichier.construire(documentService.trouverFichier(id));
+    }
+
+    @PostMapping("/{id}/fichier/supprimer")
+    public String supprimerFichier(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            documentService.supprimerFichier(id);
+            redirectAttributes.addFlashAttribute("succes", "Le fichier joint a été supprimé.");
+        } catch (BusinessException exception) {
+            redirectAttributes.addFlashAttribute("erreur", exception.getMessage());
+        }
+        return "redirect:/documents/" + id;
+    }
+
     @GetMapping("/{id}/modifier")
     public String formulaireModification(@PathVariable Long id, Model model) {
         DocumentAdmin document = documentService.trouver(id);
-        preparerFormulaire(DocumentForm.depuis(document), id, model);
+        preparerFormulaire(DocumentForm.depuis(document), id, model, document);
         return "documents/formulaire";
     }
 
     @PostMapping("/{id}")
     public String modifier(@PathVariable Long id,
                            @Valid @ModelAttribute("documentForm") DocumentForm form,
-                           BindingResult result, Model model, RedirectAttributes redirectAttributes) {
+                           BindingResult result,
+                           @RequestParam(value = "fichier", required = false) MultipartFile fichier,
+                           Model model, RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
             preparerFormulaire(form, id, model);
             return "documents/formulaire";
         }
         try {
             documentService.modifier(id, form.getTitre(), form.getType(), form.getReference(),
-                    form.getDateCreation(), form.getDossierId());
+                    form.getDateCreation(), form.getDossierId(), fichier);
             redirectAttributes.addFlashAttribute("succes", "Le document a été mis à jour.");
             return "redirect:/documents/" + id;
-        } catch (ResourceNotFoundException exception) {
+        } catch (ResourceNotFoundException | BusinessException exception) {
             result.reject("business", exception.getMessage());
             preparerFormulaire(form, id, model);
             return "documents/formulaire";
@@ -197,8 +221,13 @@ public class DocumentController {
     }
 
     private void preparerFormulaire(DocumentForm form, Long id, Model model) {
+        preparerFormulaire(form, id, model, id == null ? null : documentService.trouver(id));
+    }
+
+    private void preparerFormulaire(DocumentForm form, Long id, Model model, DocumentAdmin document) {
         model.addAttribute("documentForm", form);
         model.addAttribute("documentId", id);
+        model.addAttribute("document", document);
         model.addAttribute("dossiers", dossierService.tous());
         model.addAttribute("action", id == null ? "/documents" : "/documents/" + id);
         model.addAttribute("titrePage", id == null ? "Nouveau document" : "Modifier le document");

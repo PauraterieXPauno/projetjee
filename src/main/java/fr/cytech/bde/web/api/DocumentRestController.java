@@ -4,11 +4,13 @@ import fr.cytech.bde.domain.DocumentAdmin;
 import fr.cytech.bde.domain.enums.StatutDocument;
 import fr.cytech.bde.domain.enums.TypeDocument;
 import fr.cytech.bde.service.DocumentService;
+import fr.cytech.bde.web.ReponseFichier;
 import fr.cytech.bde.web.api.dto.ChangementStatutRequest;
 import fr.cytech.bde.web.api.dto.DocumentRequest;
 import fr.cytech.bde.web.api.dto.DocumentResponse;
 import fr.cytech.bde.web.api.dto.DocumentUpdateRequest;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,6 +51,11 @@ public class DocumentRestController {
     @GetMapping("/{id}")
     public DocumentResponse detail(@PathVariable Long id) {
         return mapper.document(documentService.trouver(id));
+    }
+
+    @GetMapping("/{id}/fichier")
+    public ResponseEntity<Resource> telechargerFichier(@PathVariable Long id) {
+        return ReponseFichier.construire(documentService.trouverFichier(id));
     }
 
     @PostMapping

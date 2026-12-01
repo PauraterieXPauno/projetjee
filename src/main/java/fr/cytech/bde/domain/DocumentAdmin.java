@@ -43,6 +43,18 @@ public class DocumentAdmin {
     @Column(length = 500)
     private String reference;
 
+    @Column(name = "nom_fichier_original", length = 255)
+    private String nomFichierOriginal;
+
+    @Column(name = "nom_fichier_stocke", length = 255)
+    private String nomFichierStocke;
+
+    @Column(name = "type_mime", length = 120)
+    private String typeMime;
+
+    @Column(name = "taille_fichier")
+    private Long tailleFichier;
+
     @Column(name = "date_creation", nullable = false)
     private LocalDate dateCreation;
 
@@ -118,6 +130,56 @@ public class DocumentAdmin {
 
     public void setReference(String reference) {
         this.reference = reference;
+    }
+
+    public String getNomFichierOriginal() {
+        return nomFichierOriginal;
+    }
+
+    public void setNomFichierOriginal(String nomFichierOriginal) {
+        this.nomFichierOriginal = nomFichierOriginal;
+    }
+
+    public String getNomFichierStocke() {
+        return nomFichierStocke;
+    }
+
+    public void setNomFichierStocke(String nomFichierStocke) {
+        this.nomFichierStocke = nomFichierStocke;
+    }
+
+    public String getTypeMime() {
+        return typeMime;
+    }
+
+    public void setTypeMime(String typeMime) {
+        this.typeMime = typeMime;
+    }
+
+    public Long getTailleFichier() {
+        return tailleFichier;
+    }
+
+    public void setTailleFichier(Long tailleFichier) {
+        this.tailleFichier = tailleFichier;
+    }
+
+    public boolean isFichierPresent() {
+        return nomFichierStocke != null && !nomFichierStocke.isBlank();
+    }
+
+    public void attacherFichier(String nomOriginal, String nomStocke, String typeMime, long taille) {
+        this.nomFichierOriginal = nomOriginal;
+        this.nomFichierStocke = nomStocke;
+        this.typeMime = typeMime;
+        this.tailleFichier = taille;
+    }
+
+    public void detacherFichier() {
+        this.nomFichierOriginal = null;
+        this.nomFichierStocke = null;
+        this.typeMime = null;
+        this.tailleFichier = null;
     }
 
     public LocalDate getDateCreation() {
