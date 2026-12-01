@@ -58,7 +58,6 @@
                         <th class="ps-4">Membre</th>
                         <th>Rôle</th>
                         <th>Promotion</th>
-                        <th>Habilitation</th>
                         <th>Contact</th>
                         <th class="text-end pe-4">Actions</th>
                     </tr>
@@ -81,18 +80,6 @@
                         </td>
                         <td class="fw-semibold" th:text="${membre.role}">Présidente</td>
                         <td><span class="badge text-bg-light border" th:text="${membre.promotion}">TC 2026</span></td>
-                        <td>
-                            <div th:if="${membre.habilitation != null}">
-                                <span class="badge"
-                                      th:classappend="${membre.habilitation.actif} ? 'text-bg-success-soft' : 'text-bg-danger-soft'"
-                                      th:text="${membre.habilitation.actif ? 'Active' : 'Inactive'}">Active</span>
-                                <div class="small text-muted mt-1 money"
-                                     th:text="${#numbers.formatCurrency(membre.habilitation.plafondDepense)}">2 000,00 €</div>
-                            </div>
-                            <span th:if="${membre.habilitation == null}" class="text-muted small">
-                                <i class="bi bi-slash-circle me-1"></i>Aucune
-                            </span>
-                        </td>
                         <td>
                             <a class="small text-decoration-none" th:href="|mailto:${membre.email}|"
                                th:text="${membre.email}">lea@bde.fr</a>
