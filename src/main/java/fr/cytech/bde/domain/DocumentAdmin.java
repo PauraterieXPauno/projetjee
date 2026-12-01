@@ -164,6 +164,16 @@ public class DocumentAdmin {
         this.tailleFichier = tailleFichier;
     }
 
+    public String getExtensionFichier() {
+        if (nomFichierOriginal == null) {
+            return "";
+        }
+        int i = nomFichierOriginal.lastIndexOf('.');
+        return (i >= 0 && i < nomFichierOriginal.length() - 1)
+                ? nomFichierOriginal.substring(i + 1).toUpperCase()
+                : "";
+    }
+
     public boolean isFichierPresent() {
         return nomFichierStocke != null && !nomFichierStocke.isBlank();
     }
