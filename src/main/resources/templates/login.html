@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Connexion')}"></head>
+<body class="auth-page">
+
+<a class="skip-link" href="#contenu">Aller au contenu principal</a>
+
+<main id="contenu" tabindex="-1" class="auth-main container">
+    <div class="auth-shell">
+        <section class="auth-intro" aria-labelledby="auth-intro-titre">
+            <div>
+                <p class="auth-brand">
+                    <span class="brand-mark" aria-hidden="true">BDE</span>
+                    <span>Manager</span>
+                </p>
+                <p class="auth-eyebrow">Espace de gestion interne</p>
+                <h1 id="auth-intro-titre" class="auth-title">Toutes les ressources du BDE, au même endroit.</h1>
+                <p class="auth-description">
+                    Retrouvez les membres, les événements, la trésorerie et les documents
+                    de votre association dans un espace sécurisé.
+                </p>
+            </div>
+            <p class="auth-note">
+                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                <span>Accès réservé aux membres autorisés.</span>
+            </p>
+        </section>
+
+        <section class="auth-card" aria-labelledby="auth-titre">
+            <div class="auth-card-inner">
+                <h2 id="auth-titre" class="h3 auth-form-title">Connexion</h2>
+                <p class="text-muted mb-4">Saisissez vos identifiants pour accéder à votre espace.</p>
+
+                <div th:if="${param.error}" class="alert alert-danger d-flex gap-2" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <span>Identifiants incorrects. Vérifiez votre adresse e-mail (ou identifiant) et votre mot de passe.</span>
+                </div>
+                <div th:if="${param.deconnexion}" class="alert alert-success d-flex gap-2" role="status">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>Vous avez bien été déconnecté.</span>
+                </div>
+
+                <!-- Le jeton CSRF est ajouté automatiquement par Thymeleaf / Spring Security. -->
+                <form th:action="@{/connexion}" method="post">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Adresse e-mail ou identifiant</label>
+                        <input type="text" class="form-control" id="username" name="username"
+                               autocomplete="username" required autofocus
+                               aria-describedby="username-aide">
+                        <div id="username-aide" class="form-text">
+                            Utilisez l'adresse e-mail ou l'identifiant associé à votre compte.
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <input type="password" class="form-control" id="password" name="password"
+                               autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 auth-submit">
+                        <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Se connecter
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
