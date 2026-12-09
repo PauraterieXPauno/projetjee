@@ -44,3 +44,15 @@ java -jar target/bde-manager-1.0.0.jar
 
 - App : http://localhost:8080
 - H2 console : http://localhost:8080/h2-console (base `jdbc:h2:file:./data/bdedb`, user `sa`)
+
+## Compte de démonstration
+
+Au premier démarrage avec `app.seed.enabled=true`, un compte de démonstration est créé
+si la table `utilisateurs` ne contient pas déjà ce compte :
+
+- identifiant : `demo`
+- e-mail : `demo@bde-cytech.fr`
+- mot de passe : généré aléatoirement et affiché une seule fois dans les logs.
+
+Pour choisir un mot de passe fixe (12 caractères minimum), renseigner `app.seed.demo-password`
+dans `application.properties` ou via la variable d'environnement `APP_SEED_DEMO_PASSWORD`.

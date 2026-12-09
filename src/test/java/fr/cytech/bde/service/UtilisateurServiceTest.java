@@ -1,0 +1,84 @@
+package fr.cytech.bde.service;
+
+import fr.cytech.bde.domain.Utilisateur;
+import fr.cytech.bde.service.exception.BusinessException;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@SpringBootTest
+@Transactional
+class UtilisateurServiceTest {
+
+    private static final String MOT_DE_PASSE = "MotDePasse123!";
+
+    @Autowired
+    private UtilisateurService utilisateurService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Test
+    void creeUnUtilisateurAvecMotDePasseHache() {
+        Utilisateur utilisateur = utilisateurService.creer(
+                "demo@example.com", "demo", MOT_DE_PASSE);
+
+        assertThat(utilisateur.getId()).isNotNull();
+        assertThat(utilisateur.getMotDePasseHash()).isNotEqualTo(MOT_DE_PASSE);
+        assertThat(passwordEncoder.matches(MOT_DE_PASSE, utilisateur.getMotDePasseHash())).isTrue();
+        assertThat(utilisateur.isActif()).isTrue();
+        assertThat(utilisateur.getDateCreation()).isNotNull();
+    }
+
+    @Test
+    void normaliseEmailEtIdentifiant() {
+        Utilisateur utilisateur = utilisateurService.creer(
+                "  Demo@Example.COM ", " DemoUser ", MOT_DE_PASSE);
+
+        assertThat(utilisateur.getEmail()).isEqualTo("demo@example.com");
+        assertThat(utilisateur.getIdentifiant()).isEqualTo("demouser");
+    }
+
+    @Test
+    void refuseEmailDejaUtilise() {
+        utilisateurService.creer("alice@example.com", "alice", MOT_DE_PASSE);
+
+        assertThatThrownBy(() -> utilisateurService.creer(
+                "ALICE@EXAMPLE.COM", "autre", MOT_DE_PASSE))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("e-mail");
+    }
+
+    @Test
+    void refuseIdentifiantDejaUtilise() {
+        utilisateurService.creer("alice@example.com", "alice", MOT_DE_PASSE);
+
+        assertThatThrownBy(() -> utilisateurService.creer(
+                "autre@example.com", "ALICE", MOT_DE_PASSE))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("identifiant");
+    }
+
+    @Test
+    void refuseCollisionEntreEmailEtIdentifiant() {
+        utilisateurService.creer("contact@example.com", "contact", MOT_DE_PASSE);
+
+        assertThatThrownBy(() -> utilisateurService.creer(
+                "autre@example.com", "CONTACT@EXAMPLE.COM", MOT_DE_PASSE))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("identifiant");
+    }
+
+    @Test
+    void refuseMotDePasseTropCourt() {
+        assertThatThrownBy(() -> utilisateurService.creer(
+                "demo@example.com", "demo", "court"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("12 caractères");
+    }
+}
