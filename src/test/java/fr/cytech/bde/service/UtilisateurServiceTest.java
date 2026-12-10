@@ -81,4 +81,45 @@ class UtilisateurServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("12 caractères");
     }
+
+    @Test
+    void modifieEmailEtIdentifiant() {
+        Utilisateur utilisateur = utilisateurService.creer(
+                "demo@example.com", "demo", MOT_DE_PASSE);
+
+        Utilisateur misAJour = utilisateurService.modifierIdentite(
+                utilisateur.getId(), " New@Example.com ", " NewLogin ");
+
+        assertThat(misAJour.getEmail()).isEqualTo("new@example.com");
+        assertThat(misAJour.getIdentifiant()).isEqualTo("newlogin");
+    }
+
+    @Test
+    void refuseIdentifiantDejaUtiliseLorsDeLaModification() {
+        utilisateurService.creer("alice@example.com", "alice", MOT_DE_PASSE);
+        Utilisateur bob = utilisateurService.creer("bob@example.com", "bob", MOT_DE_PASSE);
+
+        assertThatThrownBy(() -> utilisateurService.modifierIdentite(
+                bob.getId(), "bob@example.com", "alice"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("identifiant");
+    }
+
+    @Test
+    void changeMotDePasseApresVerificationDeLActuel() {
+        Utilisateur utilisateur = utilisateurService.creer(
+                "demo@example.com", "demo", MOT_DE_PASSE);
+
+        assertThatThrownBy(() -> utilisateurService.changerMotDePasse(
+                utilisateur.getId(), "MauvaisMotDePasse123!", "NouveauMotDePasse456!"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("actuel");
+
+        utilisateurService.changerMotDePasse(
+                utilisateur.getId(), MOT_DE_PASSE, "NouveauMotDePasse456!");
+
+        Utilisateur misAJour = utilisateurService.trouver(utilisateur.getId());
+        assertThat(passwordEncoder.matches(
+                "NouveauMotDePasse456!", misAJour.getMotDePasseHash())).isTrue();
+    }
 }

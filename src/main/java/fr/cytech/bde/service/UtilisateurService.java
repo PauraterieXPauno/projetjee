@@ -18,6 +18,9 @@ public class UtilisateurService {
 
     public static final int LONGUEUR_MIN_MOT_DE_PASSE = 12;
 
+    /** Au-delà de 72 octets, BCrypt tronque silencieusement le mot de passe. */
+    public static final int LONGUEUR_MAX_MOT_DE_PASSE = 72;
+
     private static final int LONGUEUR_MAX_EMAIL = 160;
     private static final int LONGUEUR_MAX_IDENTIFIANT = 60;
 
@@ -46,6 +49,39 @@ public class UtilisateurService {
     public Utilisateur trouver(Long id) {
         return utilisateurRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.pour("Utilisateur", id));
+    }
+
+    /**
+     * Modifie l'adresse e-mail et l'identifiant du compte en vérifiant
+     * qu'aucun autre utilisateur ne les utilise déjà.
+     */
+    @Transactional
+    public Utilisateur modifierIdentite(Long id, String email, String identifiant) {
+        Utilisateur utilisateur = trouver(id);
+        String emailNormalise = normaliser(email);
+        String identifiantNormalise = normaliser(identifiant);
+
+        verifierChamps(emailNormalise, identifiantNormalise);
+        verifierDisponibilitePourModification(emailNormalise, identifiantNormalise, id);
+
+        utilisateur.setEmail(emailNormalise);
+        utilisateur.setIdentifiant(identifiantNormalise);
+        return utilisateurRepository.save(utilisateur);
+    }
+
+    /**
+     * Change le mot de passe après vérification du mot de passe actuel.
+     */
+    @Transactional
+    public void changerMotDePasse(Long id, String motDePasseActuel, String nouveauMotDePasse) {
+        Utilisateur utilisateur = trouver(id);
+        if (motDePasseActuel == null
+                || !passwordEncoder.matches(motDePasseActuel, utilisateur.getMotDePasseHash())) {
+            throw new BusinessException("Le mot de passe actuel est incorrect.");
+        }
+        verifierMotDePasse(nouveauMotDePasse);
+        utilisateur.setMotDePasseHash(passwordEncoder.encode(nouveauMotDePasse));
+        utilisateurRepository.save(utilisateur);
     }
 
     @Transactional
@@ -86,6 +122,10 @@ public class UtilisateurService {
             throw new BusinessException("Le mot de passe doit contenir au moins "
                     + LONGUEUR_MIN_MOT_DE_PASSE + " caractères.");
         }
+        if (motDePasse.length() > LONGUEUR_MAX_MOT_DE_PASSE) {
+            throw new BusinessException("Le mot de passe ne peut pas dépasser "
+                    + LONGUEUR_MAX_MOT_DE_PASSE + " caractères.");
+        }
     }
 
     private void verifierDisponibilite(String email, String identifiant) {
@@ -99,6 +139,21 @@ public class UtilisateurService {
                 || utilisateurRepository.existsByEmailIgnoreCase(identifiant)) {
             throw new BusinessException("Cet identifiant est déjà utilisé.");
         }
+    }
+
+    private void verifierDisponibilitePourModification(String email, String identifiant, Long id) {
+        if (estUtiliseParAutre(utilisateurRepository.findByEmailIgnoreCase(email), id)
+                || estUtiliseParAutre(utilisateurRepository.findByIdentifiantIgnoreCase(email), id)) {
+            throw new BusinessException("Cette adresse e-mail est déjà utilisée.");
+        }
+        if (estUtiliseParAutre(utilisateurRepository.findByIdentifiantIgnoreCase(identifiant), id)
+                || estUtiliseParAutre(utilisateurRepository.findByEmailIgnoreCase(identifiant), id)) {
+            throw new BusinessException("Cet identifiant est déjà utilisé.");
+        }
+    }
+
+    private boolean estUtiliseParAutre(Optional<Utilisateur> existant, Long id) {
+        return existant.filter(utilisateur -> !utilisateur.getId().equals(id)).isPresent();
     }
 
     private String normaliser(String valeur) {

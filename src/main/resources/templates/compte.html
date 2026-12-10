@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mon compte')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main id="contenu" tabindex="-1" class="container py-4 py-lg-5">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Mon compte</h1>
+            <p class="page-subtitle">Gérez vos informations de connexion et votre mot de passe.</p>
+        </div>
+        <span class="badge text-bg-light border">
+            <i class="bi bi-person-circle me-1" aria-hidden="true"></i>
+            <span th:text="${utilisateur.identifiant}">demo</span>
+        </span>
+    </div>
+
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-1">Informations de connexion</h2>
+                    <p class="text-muted small mb-4">
+                        L'adresse e-mail et l'identifiant servent tous deux à vous connecter.
+                    </p>
+
+                    <form method="post" th:action="@{/compte/identite}" th:object="${identiteForm}">
+                        <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}" role="alert">
+                            <div class="fw-bold mb-1">Le formulaire contient des erreurs.</div>
+                            <ul class="mb-0 small">
+                                <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Erreur</li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="email">Adresse e-mail <span class="text-danger">*</span></label>
+                            <input class="form-control" id="email" type="email" th:field="*{email}"
+                                   autocomplete="email"
+                                   th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{email}">Adresse e-mail invalide.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="identifiant">Identifiant <span class="text-danger">*</span></label>
+                            <input class="form-control" id="identifiant" type="text" th:field="*{identifiant}"
+                                   autocomplete="username"
+                                   th:classappend="${#fields.hasErrors('identifiant')} ? 'is-invalid'">
+                            <div class="form-text">
+                                De 3 à 60 caractères : lettres, chiffres, point, tiret ou underscore.
+                            </div>
+                            <div class="invalid-feedback" th:errors="*{identifiant}">Identifiant invalide.</div>
+                        </div>
+
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Enregistrer les modifications
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-1">Mot de passe</h2>
+                    <p class="text-muted small mb-4">
+                        Choisissez un mot de passe de 12 caractères minimum, différent de l'ancien.
+                    </p>
+
+                    <form method="post" th:action="@{/compte/mot-de-passe}" th:object="${motDePasseForm}">
+                        <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}" role="alert">
+                            <div class="fw-bold mb-1">Le formulaire contient des erreurs.</div>
+                            <ul class="mb-0 small">
+                                <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Erreur</li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="actuel">Mot de passe actuel <span class="text-danger">*</span></label>
+                            <input class="form-control" id="actuel" type="password" th:field="*{actuel}"
+                                   autocomplete="current-password"
+                                   th:classappend="${#fields.hasErrors('actuel')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{actuel}">Mot de passe actuel invalide.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="nouveau">Nouveau mot de passe <span class="text-danger">*</span></label>
+                            <input class="form-control" id="nouveau" type="password" th:field="*{nouveau}"
+                                   autocomplete="new-password"
+                                   th:classappend="${#fields.hasErrors('nouveau')} ? 'is-invalid'">
+                            <div class="form-text">12 caractères minimum.</div>
+                            <div class="invalid-feedback" th:errors="*{nouveau}">Nouveau mot de passe invalide.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="confirmation">Confirmer le nouveau mot de passe <span class="text-danger">*</span></label>
+                            <input class="form-control" id="confirmation" type="password" th:field="*{confirmation}"
+                                   autocomplete="new-password"
+                                   th:classappend="${#fields.hasErrors('confirmation')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{confirmation}">Confirmation invalide.</div>
+                        </div>
+
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Changer le mot de passe
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-muted small mt-4 mb-0">
+        Compte créé le
+        <span th:text="${#temporals.format(utilisateur.dateCreation, 'dd/MM/yyyy')}">01/01/2026</span>.
+    </p>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

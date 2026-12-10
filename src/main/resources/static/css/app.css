@@ -773,7 +773,8 @@ body:has(> .app-sidebar) {
 
     .sidebar-brand,
     .app-sidebar .nav-link,
-    .sidebar-action {
+    .sidebar-action,
+    .sidebar-user-link {
         justify-content: center;
     }
 
@@ -784,7 +785,8 @@ body:has(> .app-sidebar) {
     /* Texte masqué à l'écran mais toujours lu par les lecteurs d'écran */
     .sidebar-brand-name,
     .app-sidebar .nav-link span,
-    .sidebar-action span {
+    .sidebar-action span,
+    .sidebar-user-link span {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -947,4 +949,52 @@ body:has(> .app-sidebar) {
     .auth-card-inner {
         padding: 1.5rem;
     }
+}
+
+/* ===== Compte utilisateur ===== */
+.auth-alt {
+    margin: 1.5rem 0 0;
+    text-align: center;
+    color: var(--bs-secondary-color, #6c757d);
+    font-size: 0.92rem;
+}
+
+.auth-alt a {
+    font-weight: 700;
+}
+
+.sidebar-user {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.sidebar-user-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.45rem 0.75rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.88);
+    font: inherit;
+    font-size: 0.92rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.sidebar-user-link:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+}
+
+.sidebar-user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

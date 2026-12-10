@@ -39,6 +39,10 @@
                     <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                     <span>Vous avez bien été déconnecté.</span>
                 </div>
+                <div th:if="${succes}" class="alert alert-success d-flex gap-2" role="status">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span th:text="${succes}">Votre compte a bien été créé.</span>
+                </div>
 
                 <!-- Le jeton CSRF est ajouté automatiquement par Thymeleaf / Spring Security. -->
                 <form th:action="@{/connexion}" method="post">
@@ -60,6 +64,11 @@
                         <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Se connecter
                     </button>
                 </form>
+
+                <p class="auth-alt">
+                    Pas encore de compte ?
+                    <a th:href="@{/inscription}">Créer un compte</a>
+                </p>
             </div>
         </section>
     </div>

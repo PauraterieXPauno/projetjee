@@ -33,7 +33,7 @@ public class SecurityConfig {
                 // Verrouillage global : seuls les éléments nécessaires à la
                 // connexion et au rendu des erreurs restent publics.
                 .authorizeHttpRequests(autorisations -> autorisations
-                        .requestMatchers("/", "/css/**", "/js/**", "/images/**",
+                        .requestMatchers("/", "/inscription", "/css/**", "/js/**", "/images/**",
                                 "/favicon.ico", "/error").permitAll()
                         .anyRequest().authenticated())
 
