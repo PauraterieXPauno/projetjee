@@ -9,6 +9,7 @@ import fr.cytech.bde.repository.DocumentAdminRepository;
 import fr.cytech.bde.repository.DossierAdminRepository;
 import fr.cytech.bde.repository.LigneTresorerieRepository;
 import fr.cytech.bde.repository.MembreBureauRepository;
+import fr.cytech.bde.security.UtilisateurCourant;
 import fr.cytech.bde.service.StockageFichierService.FichierStocke;
 import fr.cytech.bde.service.dto.FichierDocument;
 import fr.cytech.bde.service.exception.BusinessException;
@@ -32,23 +33,26 @@ public class DocumentService {
     private final MembreBureauRepository membreRepository;
     private final LigneTresorerieRepository ligneRepository;
     private final StockageFichierService stockageFichier;
+    private final UtilisateurCourant utilisateurCourant;
 
     public DocumentService(DocumentAdminRepository documentRepository,
                            DossierAdminRepository dossierRepository,
                            MembreBureauRepository membreRepository,
                            LigneTresorerieRepository ligneRepository,
-                           StockageFichierService stockageFichier) {
+                           StockageFichierService stockageFichier,
+                           UtilisateurCourant utilisateurCourant) {
         this.documentRepository = documentRepository;
         this.dossierRepository = dossierRepository;
         this.membreRepository = membreRepository;
         this.ligneRepository = ligneRepository;
         this.stockageFichier = stockageFichier;
+        this.utilisateurCourant = utilisateurCourant;
     }
 
     public List<DocumentAdmin> rechercher(String recherche, TypeDocument type,
                                           StatutDocument statut, Long dossierId) {
         String terme = recherche == null ? "" : recherche.trim().toLowerCase(Locale.ROOT);
-        return documentRepository.findAllByOrderByDateCreationDescIdDesc().stream()
+        return tous().stream()
                 .filter(d -> type == null || d.getType() == type)
                 .filter(d -> statut == null || d.getStatut() == statut)
                 .filter(d -> dossierId == null || (d.getDossier() != null && dossierId.equals(d.getDossier().getId())))
@@ -60,19 +64,23 @@ public class DocumentService {
     }
 
     public List<DocumentAdmin> tous() {
-        return documentRepository.findAllByOrderByDateCreationDescIdDesc();
+        return documentRepository.findByProprietaireIdOrderByDateCreationDescIdDesc(
+                utilisateurCourant.id());
     }
 
     public List<DocumentAdmin> documentsSansDossier() {
-        return documentRepository.findByDossierIsNullOrderByDateCreationDescIdDesc();
+        return documentRepository.findByProprietaireIdAndDossierIsNullOrderByDateCreationDescIdDesc(
+                utilisateurCourant.id());
     }
 
     public List<DocumentAdmin> documentsDuDossier(Long dossierId) {
-        return documentRepository.findByDossierIdOrderByDateCreationDescIdDesc(dossierId);
+        verifierDossier(dossierId);
+        return documentRepository.findByProprietaireIdAndDossierIdOrderByDateCreationDescIdDesc(
+                utilisateurCourant.id(), dossierId);
     }
 
     public DocumentAdmin trouver(Long id) {
-        return documentRepository.findById(id)
+        return documentRepository.findByIdAndProprietaireId(id, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Document", id));
     }
 
@@ -94,10 +102,8 @@ public class DocumentService {
                     dateCreation == null ? LocalDate.now() : dateCreation
             );
             document.setStatut(StatutDocument.BROUILLON);
-            if (dossierId != null) {
-                document.setDossier(dossierRepository.findById(dossierId)
-                        .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId)));
-            }
+            document.setProprietaire(utilisateurCourant.utilisateur());
+            document.setDossier(dossierId == null ? null : verifierDossier(dossierId));
             if (fichier != null && !fichier.isEmpty()) {
                 fichierStocke = stockageFichier.enregistrer(fichier);
                 appliquerFichier(document, fichierStocke);
@@ -177,9 +183,7 @@ public class DocumentService {
     @Transactional
     public DocumentAdmin associerDossier(Long documentId, Long dossierId) {
         DocumentAdmin document = trouver(documentId);
-        DossierAdmin dossier = dossierRepository.findById(dossierId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId));
-        document.setDossier(dossier);
+        document.setDossier(verifierDossier(dossierId));
         return documentRepository.save(document);
     }
 
@@ -193,18 +197,14 @@ public class DocumentService {
     @Transactional
     public DocumentAdmin ajouterRelecteur(Long documentId, Long membreId) {
         DocumentAdmin document = trouver(documentId);
-        MembreBureau membre = membreRepository.findById(membreId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
-        document.ajouterRelecteur(membre);
+        document.ajouterRelecteur(verifierMembre(membreId));
         return documentRepository.save(document);
     }
 
     @Transactional
     public DocumentAdmin retirerRelecteur(Long documentId, Long membreId) {
         DocumentAdmin document = trouver(documentId);
-        MembreBureau membre = membreRepository.findById(membreId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
-        document.retirerRelecteur(membre);
+        document.retirerRelecteur(verifierMembre(membreId));
         return documentRepository.save(document);
     }
 
@@ -246,7 +246,8 @@ public class DocumentService {
     @Transactional
     public void supprimer(Long id) {
         DocumentAdmin document = trouver(id);
-        if (ligneRepository.existsByDocumentJustificatifId(id)) {
+        if (ligneRepository.existsByProprietaireIdAndDocumentJustificatifId(
+                utilisateurCourant.id(), id)) {
             throw new BusinessException(
                     "Impossible de supprimer ce document : il sert de justificatif à des lignes de trésorerie.");
         }
@@ -257,7 +258,17 @@ public class DocumentService {
     }
 
     public long compter() {
-        return documentRepository.count();
+        return documentRepository.countByProprietaireId(utilisateurCourant.id());
+    }
+
+    private DossierAdmin verifierDossier(Long dossierId) {
+        return dossierRepository.findByIdAndProprietaireId(dossierId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId));
+    }
+
+    private MembreBureau verifierMembre(Long membreId) {
+        return membreRepository.findByIdAndProprietaireId(membreId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
     }
 
     private boolean contient(String valeur, String terme) {
@@ -270,8 +281,7 @@ public class DocumentService {
         document.setType(type);
         document.setReference(nettoyer(reference));
         document.setDateCreation(dateCreation == null ? document.getDateCreation() : dateCreation);
-        document.setDossier(dossierId == null ? null : dossierRepository.findById(dossierId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId)));
+        document.setDossier(dossierId == null ? null : verifierDossier(dossierId));
     }
 
     private void appliquerFichier(DocumentAdmin document, FichierStocke fichierStocke) {
@@ -305,11 +315,7 @@ public class DocumentService {
         }
         List<MembreBureau> actuels = List.copyOf(document.getRelecteurs());
         actuels.forEach(document::retirerRelecteur);
-        membreIds.forEach(membreId -> {
-            MembreBureau membre = membreRepository.findById(membreId)
-                    .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
-            document.ajouterRelecteur(membre);
-        });
+        membreIds.forEach(membreId -> document.ajouterRelecteur(verifierMembre(membreId)));
     }
 
     private String nettoyer(String valeur) {

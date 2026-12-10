@@ -9,60 +9,80 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 public interface LigneTresorerieRepository extends JpaRepository<LigneTresorerie, Long> {
 
-    List<LigneTresorerie> findAllByOrderByDateOperationDescIdDesc();
+    List<LigneTresorerie> findByProprietaireIdOrderByDateOperationDescIdDesc(Long proprietaireId);
 
-    List<LigneTresorerie> findByEvenementIdOrderByDateOperationDescIdDesc(Long evenementId);
+    Optional<LigneTresorerie> findByIdAndProprietaireId(Long id, Long proprietaireId);
 
-    List<LigneTresorerie> findByEvenementIsNullOrderByDateOperationDescIdDesc();
+    List<LigneTresorerie> findByProprietaireIdAndEvenementIdOrderByDateOperationDescIdDesc(
+            Long proprietaireId, Long evenementId);
 
-    List<LigneTresorerie> findByDocumentJustificatifId(Long documentId);
+    List<LigneTresorerie> findByProprietaireIdAndEvenementIsNullOrderByDateOperationDescIdDesc(
+            Long proprietaireId);
 
-    List<LigneTresorerie> findByCreateurIdOrderByDateOperationDescIdDesc(Long membreId);
+    List<LigneTresorerie> findByProprietaireIdAndDocumentJustificatifId(
+            Long proprietaireId, Long documentId);
 
-    boolean existsByEvenementIdAndStatut(Long evenementId, StatutLigne statut);
+    List<LigneTresorerie> findByProprietaireIdAndCreateurIdOrderByDateOperationDescIdDesc(
+            Long proprietaireId, Long membreId);
 
-    boolean existsByCreateurId(Long membreId);
+    boolean existsByProprietaireIdAndEvenementIdAndStatut(
+            Long proprietaireId, Long evenementId, StatutLigne statut);
 
-    boolean existsByDocumentJustificatifId(Long documentId);
+    boolean existsByProprietaireIdAndCreateurId(Long proprietaireId, Long membreId);
 
-    long countByEvenementId(Long evenementId);
+    boolean existsByProprietaireIdAndDocumentJustificatifId(Long proprietaireId, Long documentId);
 
-    long countByEvenementIdAndStatut(Long evenementId, StatutLigne statut);
+    long countByProprietaireId(Long proprietaireId);
 
-    long countByStatut(StatutLigne statut);
+    long countByProprietaireIdAndEvenementId(Long proprietaireId, Long evenementId);
+
+    long countByProprietaireIdAndEvenementIdAndStatut(
+            Long proprietaireId, Long evenementId, StatutLigne statut);
+
+    long countByProprietaireIdAndStatut(Long proprietaireId, StatutLigne statut);
 
     @Query("""
             select coalesce(sum(l.montant), 0)
             from LigneTresorerie l
-            where l.type = :type and l.statut = :statut
+            where l.proprietaire.id = :proprietaireId
+              and l.type = :type and l.statut = :statut
             """)
-    BigDecimal sumMontantByTypeAndStatut(@Param("type") TypeLigne type,
+    BigDecimal sumMontantByTypeAndStatut(@Param("proprietaireId") Long proprietaireId,
+                                          @Param("type") TypeLigne type,
                                           @Param("statut") StatutLigne statut);
 
     @Query("""
             select coalesce(sum(l.montant), 0)
             from LigneTresorerie l
-            where l.statut = :statut
+            where l.proprietaire.id = :proprietaireId and l.statut = :statut
             """)
-    BigDecimal sumMontantByStatut(@Param("statut") StatutLigne statut);
+    BigDecimal sumMontantByStatut(@Param("proprietaireId") Long proprietaireId,
+                                  @Param("statut") StatutLigne statut);
 
     @Query("""
             select coalesce(sum(l.montant), 0)
             from LigneTresorerie l
-            where l.evenement.id = :evenementId and l.type = :type and l.statut = :statut
+            where l.proprietaire.id = :proprietaireId
+              and l.evenement.id = :evenementId
+              and l.type = :type and l.statut = :statut
             """)
-    BigDecimal sumMontantForEvenement(@Param("evenementId") Long evenementId,
+    BigDecimal sumMontantForEvenement(@Param("proprietaireId") Long proprietaireId,
+                                      @Param("evenementId") Long evenementId,
                                       @Param("type") TypeLigne type,
                                       @Param("statut") StatutLigne statut);
 
     @Query("""
             select coalesce(sum(l.montant), 0)
             from LigneTresorerie l
-            where l.evenement.id = :evenementId and l.statut = :statut
+            where l.proprietaire.id = :proprietaireId
+              and l.evenement.id = :evenementId
+              and l.statut = :statut
             """)
-    BigDecimal sumMontantForEvenementByStatut(@Param("evenementId") Long evenementId,
+    BigDecimal sumMontantForEvenementByStatut(@Param("proprietaireId") Long proprietaireId,
+                                               @Param("evenementId") Long evenementId,
                                                @Param("statut") StatutLigne statut);
 }

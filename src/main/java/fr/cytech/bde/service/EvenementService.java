@@ -9,6 +9,7 @@ import fr.cytech.bde.domain.enums.TypeLigne;
 import fr.cytech.bde.repository.EvenementRepository;
 import fr.cytech.bde.repository.LigneTresorerieRepository;
 import fr.cytech.bde.repository.MembreBureauRepository;
+import fr.cytech.bde.security.UtilisateurCourant;
 import fr.cytech.bde.service.dto.BilanEvenement;
 import fr.cytech.bde.service.exception.BusinessException;
 import fr.cytech.bde.service.exception.ResourceNotFoundException;
@@ -29,18 +30,21 @@ public class EvenementService {
     private final EvenementRepository evenementRepository;
     private final LigneTresorerieRepository ligneRepository;
     private final MembreBureauRepository membreRepository;
+    private final UtilisateurCourant utilisateurCourant;
 
     public EvenementService(EvenementRepository evenementRepository,
                             LigneTresorerieRepository ligneRepository,
-                            MembreBureauRepository membreRepository) {
+                            MembreBureauRepository membreRepository,
+                            UtilisateurCourant utilisateurCourant) {
         this.evenementRepository = evenementRepository;
         this.ligneRepository = ligneRepository;
         this.membreRepository = membreRepository;
+        this.utilisateurCourant = utilisateurCourant;
     }
 
     public List<Evenement> rechercher(String recherche, StatutEvenement statut) {
         String terme = recherche == null ? "" : recherche.trim().toLowerCase(Locale.ROOT);
-        return evenementRepository.findAllByOrderByDateDescIdDesc().stream()
+        return tous().stream()
                 .filter(e -> statut == null || e.getStatut() == statut)
                 .filter(e -> terme.isBlank()
                         || contient(e.getTitre(), terme)
@@ -50,12 +54,12 @@ public class EvenementService {
     }
 
     public List<Evenement> tous() {
-        return evenementRepository.findAllByOrderByDateDescIdDesc();
+        return evenementRepository.findByProprietaireIdOrderByDateDescIdDesc(utilisateurCourant.id());
     }
 
     public List<Evenement> prochains(int limite) {
         LocalDate aujourdHui = LocalDate.now();
-        return evenementRepository.findAllByOrderByDateDescIdDesc().stream()
+        return tous().stream()
                 .filter(e -> !e.getDate().isBefore(aujourdHui) && e.getStatut() != StatutEvenement.ANNULE)
                 .sorted(Comparator.comparing(Evenement::getDate))
                 .limit(limite)
@@ -63,7 +67,7 @@ public class EvenementService {
     }
 
     public Evenement trouver(Long id) {
-        return evenementRepository.findById(id)
+        return evenementRepository.findByIdAndProprietaireId(id, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Événement", id));
     }
 
@@ -77,6 +81,7 @@ public class EvenementService {
                 Montants.arrondir(budgetPrevisionnel),
                 statut == null ? StatutEvenement.PLANIFIE : statut
         );
+        evenement.setProprietaire(utilisateurCourant.utilisateur());
         return evenementRepository.save(evenement);
     }
 
@@ -99,12 +104,15 @@ public class EvenementService {
     @Transactional
     public void supprimer(Long id) {
         Evenement evenement = trouver(id);
-        if (ligneRepository.existsByEvenementIdAndStatut(id, StatutLigne.VALIDEE)) {
+        Long proprietaireId = utilisateurCourant.id();
+        if (ligneRepository.existsByProprietaireIdAndEvenementIdAndStatut(
+                proprietaireId, id, StatutLigne.VALIDEE)) {
             throw new BusinessException(
                     "Impossible de supprimer cet événement : il contient des lignes de trésorerie validées. "
                             + "Rejetez ces lignes ou conservez l'événement.");
         }
-        List<LigneTresorerie> lignes = ligneRepository.findByEvenementIdOrderByDateOperationDescIdDesc(id);
+        List<LigneTresorerie> lignes = ligneRepository
+                .findByProprietaireIdAndEvenementIdOrderByDateOperationDescIdDesc(proprietaireId, id);
         lignes.forEach(ligne -> ligne.setEvenement(null));
         evenementRepository.delete(evenement);
     }
@@ -112,7 +120,8 @@ public class EvenementService {
     @Transactional
     public Evenement ajouterOrganisateur(Long evenementId, Long membreId) {
         Evenement evenement = trouver(evenementId);
-        MembreBureau membre = membreRepository.findById(membreId)
+        MembreBureau membre = membreRepository
+                .findByIdAndProprietaireId(membreId, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
         evenement.ajouterOrganisateur(membre);
         return evenementRepository.save(evenement);
@@ -121,7 +130,8 @@ public class EvenementService {
     @Transactional
     public Evenement retirerOrganisateur(Long evenementId, Long membreId) {
         Evenement evenement = trouver(evenementId);
-        MembreBureau membre = membreRepository.findById(membreId)
+        MembreBureau membre = membreRepository
+                .findByIdAndProprietaireId(membreId, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
         evenement.retirerOrganisateur(membre);
         return evenementRepository.save(evenement);
@@ -129,12 +139,13 @@ public class EvenementService {
 
     public BilanEvenement bilan(Long evenementId) {
         Evenement evenement = trouver(evenementId);
-        BigDecimal recettes = Montants.nonNull(
-                ligneRepository.sumMontantForEvenement(evenementId, TypeLigne.RECETTE, StatutLigne.VALIDEE));
-        BigDecimal depenses = Montants.nonNull(
-                ligneRepository.sumMontantForEvenement(evenementId, TypeLigne.DEPENSE, StatutLigne.VALIDEE));
-        BigDecimal enAttente = Montants.nonNull(
-                ligneRepository.sumMontantForEvenementByStatut(evenementId, StatutLigne.EN_ATTENTE));
+        Long proprietaireId = utilisateurCourant.id();
+        BigDecimal recettes = Montants.nonNull(ligneRepository.sumMontantForEvenement(
+                proprietaireId, evenementId, TypeLigne.RECETTE, StatutLigne.VALIDEE));
+        BigDecimal depenses = Montants.nonNull(ligneRepository.sumMontantForEvenement(
+                proprietaireId, evenementId, TypeLigne.DEPENSE, StatutLigne.VALIDEE));
+        BigDecimal enAttente = Montants.nonNull(ligneRepository.sumMontantForEvenementByStatut(
+                proprietaireId, evenementId, StatutLigne.EN_ATTENTE));
         BigDecimal budget = Montants.nonNull(evenement.getBudgetPrevisionnel());
         BigDecimal soldeNet = recettes.subtract(depenses);
         BigDecimal ecart = budget.subtract(depenses);
@@ -158,13 +169,14 @@ public class EvenementService {
                 soldeNet,
                 ecart,
                 taux,
-                ligneRepository.countByEvenementId(evenementId),
-                ligneRepository.countByEvenementIdAndStatut(evenementId, StatutLigne.EN_ATTENTE)
+                ligneRepository.countByProprietaireIdAndEvenementId(proprietaireId, evenementId),
+                ligneRepository.countByProprietaireIdAndEvenementIdAndStatut(
+                        proprietaireId, evenementId, StatutLigne.EN_ATTENTE)
         );
     }
 
     public long compter() {
-        return evenementRepository.count();
+        return evenementRepository.countByProprietaireId(utilisateurCourant.id());
     }
 
     private boolean contient(String valeur, String terme) {

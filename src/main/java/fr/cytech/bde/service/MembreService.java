@@ -7,6 +7,7 @@ import fr.cytech.bde.repository.DocumentAdminRepository;
 import fr.cytech.bde.repository.EvenementRepository;
 import fr.cytech.bde.repository.LigneTresorerieRepository;
 import fr.cytech.bde.repository.MembreBureauRepository;
+import fr.cytech.bde.security.UtilisateurCourant;
 import fr.cytech.bde.service.exception.BusinessException;
 import fr.cytech.bde.service.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -24,19 +25,22 @@ public class MembreService {
     private final EvenementRepository evenementRepository;
     private final DocumentAdminRepository documentRepository;
     private final LigneTresorerieRepository ligneRepository;
+    private final UtilisateurCourant utilisateurCourant;
 
     public MembreService(MembreBureauRepository membreRepository,
                          EvenementRepository evenementRepository,
                          DocumentAdminRepository documentRepository,
-                         LigneTresorerieRepository ligneRepository) {
+                         LigneTresorerieRepository ligneRepository,
+                         UtilisateurCourant utilisateurCourant) {
         this.membreRepository = membreRepository;
         this.evenementRepository = evenementRepository;
         this.documentRepository = documentRepository;
         this.ligneRepository = ligneRepository;
+        this.utilisateurCourant = utilisateurCourant;
     }
 
     public List<MembreBureau> rechercher(String recherche) {
-        List<MembreBureau> membres = membreRepository.findAllByOrderByNomAscPrenomAsc();
+        List<MembreBureau> membres = tous();
         if (recherche == null || recherche.isBlank()) {
             return membres;
         }
@@ -51,11 +55,11 @@ public class MembreService {
     }
 
     public List<MembreBureau> tous() {
-        return membreRepository.findAllByOrderByNomAscPrenomAsc();
+        return membreRepository.findByProprietaireIdOrderByNomAscPrenomAsc(utilisateurCourant.id());
     }
 
     public MembreBureau trouver(Long id) {
-        return membreRepository.findById(id)
+        return membreRepository.findByIdAndProprietaireId(id, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Membre", id));
     }
 
@@ -69,6 +73,7 @@ public class MembreService {
                 nettoyer(role),
                 nettoyer(promotion)
         );
+        membre.setProprietaire(utilisateurCourant.utilisateur());
         return membreRepository.save(membre);
     }
 
@@ -87,7 +92,7 @@ public class MembreService {
     @Transactional
     public void supprimer(Long id) {
         MembreBureau membre = trouver(id);
-        if (ligneRepository.existsByCreateurId(id)) {
+        if (ligneRepository.existsByProprietaireIdAndCreateurId(utilisateurCourant.id(), id)) {
             throw new BusinessException(
                     "Impossible de supprimer ce membre : il est créateur de lignes de trésorerie. "
                             + "Réaffectez ou supprimez d'abord ces lignes.");
@@ -107,18 +112,20 @@ public class MembreService {
     }
 
     public long compter() {
-        return membreRepository.count();
+        return membreRepository.countByProprietaireId(utilisateurCourant.id());
     }
 
     private void verifierEmailDisponible(String email, Long idActuel) {
         if (email == null || email.isBlank()) {
             throw new BusinessException("L'adresse e-mail est obligatoire.");
         }
-        membreRepository.findByEmailIgnoreCase(email.trim()).ifPresent(existant -> {
-            if (idActuel == null || !existant.getId().equals(idActuel)) {
-                throw new BusinessException("L'adresse e-mail " + email.trim() + " est déjà utilisée.");
-            }
-        });
+        membreRepository.findByEmailIgnoreCaseAndProprietaireId(
+                        email.trim(), utilisateurCourant.id())
+                .ifPresent(existant -> {
+                    if (idActuel == null || !existant.getId().equals(idActuel)) {
+                        throw new BusinessException("L'adresse e-mail " + email.trim() + " est déjà utilisée.");
+                    }
+                });
     }
 
     private boolean contient(String valeur, String terme) {

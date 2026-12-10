@@ -1,10 +1,14 @@
 package fr.cytech.bde.config;
 
+import fr.cytech.bde.domain.Utilisateur;
+import fr.cytech.bde.security.UtilisateurPrincipal;
+import fr.cytech.bde.service.UtilisateurService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
@@ -20,10 +24,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class SecurityConfigTest {
+
+    private static final String MOT_DE_PASSE = "MotDePasse123!";
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private UtilisateurService utilisateurService;
 
     @Test
     void affichePageConnexionPourVisiteurAnonyme() throws Exception {
@@ -56,7 +66,10 @@ class SecurityConfigTest {
 
     @Test
     void autoriseTableauBordPourUtilisateurAuthentifie() throws Exception {
-        mockMvc.perform(get("/").with(user("demo").roles("USER")))
+        Utilisateur utilisateur = utilisateurService.creer(
+                "dashboard@example.com", "dashboard", MOT_DE_PASSE);
+
+        mockMvc.perform(get("/").with(user(UtilisateurPrincipal.depuis(utilisateur))))
                 .andExpect(status().isOk())
                 .andExpect(view().name("home"));
     }
