@@ -3,6 +3,7 @@ package fr.cytech.bde.web.mvc;
 import fr.cytech.bde.domain.Evenement;
 import fr.cytech.bde.domain.MembreBureau;
 import fr.cytech.bde.domain.enums.StatutEvenement;
+import fr.cytech.bde.security.UtilisateurCourant;
 import fr.cytech.bde.service.DocumentService;
 import fr.cytech.bde.service.EvenementService;
 import fr.cytech.bde.service.MembreService;
@@ -38,15 +39,18 @@ public class EvenementController {
     private final MembreService membreService;
     private final TresorerieService tresorerieService;
     private final DocumentService documentService;
+    private final UtilisateurCourant utilisateurCourant;
 
     public EvenementController(EvenementService evenementService,
                                MembreService membreService,
                                TresorerieService tresorerieService,
-                               DocumentService documentService) {
+                               DocumentService documentService,
+                               UtilisateurCourant utilisateurCourant) {
         this.evenementService = evenementService;
         this.membreService = membreService;
         this.tresorerieService = tresorerieService;
         this.documentService = documentService;
+        this.utilisateurCourant = utilisateurCourant;
     }
 
     @GetMapping
@@ -151,6 +155,36 @@ public class EvenementController {
         return "redirect:/evenements/" + id;
     }
 
+    @PostMapping("/{id}/invites")
+    public String inviter(@PathVariable Long id,
+                          @RequestParam(required = false) String compte,
+                          RedirectAttributes redirectAttributes) {
+        try {
+            evenementService.inviter(id, compte);
+            redirectAttributes.addFlashAttribute("succes",
+                    "Le compte a été invité et peut désormais modifier l'événement.");
+        } catch (BusinessException exception) {
+            redirectAttributes.addFlashAttribute("erreur", exception.getMessage());
+        }
+        return "redirect:/evenements/" + id;
+    }
+
+    @PostMapping("/{id}/invites/{utilisateurId}/supprimer")
+    public String retirerInvite(@PathVariable Long id, @PathVariable Long utilisateurId,
+                                RedirectAttributes redirectAttributes) {
+        boolean seRetire = utilisateurCourant.id().equals(utilisateurId);
+        try {
+            evenementService.retirerInvite(id, utilisateurId);
+            redirectAttributes.addFlashAttribute("succes", seRetire
+                    ? "Vous avez quitté l'événement."
+                    : "L'accès du compte à l'événement a été retiré.");
+        } catch (BusinessException exception) {
+            redirectAttributes.addFlashAttribute("erreur", exception.getMessage());
+            return "redirect:/evenements/" + id;
+        }
+        return seRetire ? "redirect:/evenements" : "redirect:/evenements/" + id;
+    }
+
     @PostMapping("/{id}/tresorerie")
     public String ajouterLigneTresorerie(@PathVariable Long id,
                                          @Valid @ModelAttribute("tresorerieForm") TresorerieForm form,
@@ -199,11 +233,13 @@ public class EvenementController {
     private void chargerDetail(Long id, Model model) {
         Evenement evenement = evenementService.trouver(id);
         model.addAttribute("evenement", evenement);
+        model.addAttribute("estProprietaire", evenementService.estProprietaire(evenement));
+        model.addAttribute("participants", evenementService.participants(evenement));
         model.addAttribute("bilan", evenementService.bilan(id));
         model.addAttribute("lignes", tresorerieService.lignesDEvenement(id));
         model.addAttribute("lignesNonRattachees", tresorerieService.lignesNonRattachees());
-        model.addAttribute("membres", membreService.tous());
-        model.addAttribute("documents", documentService.tous());
+        model.addAttribute("membres", membreService.membresPourEvenement(evenement));
+        model.addAttribute("documents", documentService.documentsPourEvenement(id));
 
         List<MembreBureau> organisateurs = evenement.getEquipeOrganisatrice().stream()
                 .sorted(Comparator.comparing(MembreBureau::getNom).thenComparing(MembreBureau::getPrenom))

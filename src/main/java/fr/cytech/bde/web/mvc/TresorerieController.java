@@ -1,6 +1,8 @@
 package fr.cytech.bde.web.mvc;
 
+import fr.cytech.bde.domain.DocumentAdmin;
 import fr.cytech.bde.domain.LigneTresorerie;
+import fr.cytech.bde.domain.MembreBureau;
 import fr.cytech.bde.domain.enums.StatutLigne;
 import fr.cytech.bde.domain.enums.TypeLigne;
 import fr.cytech.bde.service.DocumentService;
@@ -21,6 +23,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 @Controller
 @RequestMapping("/tresorerie")
@@ -76,6 +82,9 @@ public class TresorerieController {
             LigneTresorerie ligne = tresorerieService.creer(form.versCommande());
             redirectAttributes.addFlashAttribute("succes",
                     "La ligne a été créée avec le statut « " + ligne.getStatut().getLibelle() + " ».");
+            if (form.getEvenementId() != null) {
+                return "redirect:/evenements/" + form.getEvenementId();
+            }
             return "redirect:/tresorerie";
         } catch (BusinessException | ResourceNotFoundException exception) {
             result.reject("business", exception.getMessage());
@@ -103,6 +112,9 @@ public class TresorerieController {
             LigneTresorerie ligne = tresorerieService.modifier(id, form.versCommande());
             redirectAttributes.addFlashAttribute("succes",
                     "La ligne a été mise à jour (statut : " + ligne.getStatut().getLibelle() + ").");
+            if (form.getEvenementId() != null) {
+                return "redirect:/evenements/" + form.getEvenementId();
+            }
             return "redirect:/tresorerie";
         } catch (BusinessException | ResourceNotFoundException exception) {
             result.reject("business", exception.getMessage());
@@ -165,11 +177,28 @@ public class TresorerieController {
     }
 
     private void preparerFormulaire(TresorerieForm form, Long id, Model model) {
+        List<MembreBureau> membres = new ArrayList<>(membreService.tous());
+        List<DocumentAdmin> documents = new ArrayList<>(documentService.tous());
+        if (id != null) {
+            LigneTresorerie ligne = tresorerieService.trouver(id);
+            if (ligne.getCreateur() != null && !membres.contains(ligne.getCreateur())) {
+                membres.add(ligne.getCreateur());
+            }
+            if (ligne.getDocumentJustificatif() != null
+                    && !documents.contains(ligne.getDocumentJustificatif())) {
+                documents.add(ligne.getDocumentJustificatif());
+            }
+        }
+        membres.sort(Comparator.comparing(MembreBureau::getNom)
+                .thenComparing(MembreBureau::getPrenom));
+        documents.sort(Comparator.comparing(DocumentAdmin::getDateCreation).reversed()
+                .thenComparing(DocumentAdmin::getId, Comparator.reverseOrder()));
+
         model.addAttribute("tresorerieForm", form);
         model.addAttribute("ligneId", id);
-        model.addAttribute("membres", membreService.tous());
+        model.addAttribute("membres", membres);
         model.addAttribute("evenements", evenementService.tous());
-        model.addAttribute("documents", documentService.tous());
+        model.addAttribute("documents", documents);
         model.addAttribute("action", id == null ? "/tresorerie" : "/tresorerie/" + id);
         model.addAttribute("titrePage", id == null ? "Nouvelle ligne de trésorerie" : "Modifier la ligne");
     }

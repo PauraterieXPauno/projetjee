@@ -5,7 +5,10 @@ import fr.cytech.bde.domain.enums.StatutEvenement;
 import fr.cytech.bde.domain.enums.StatutLigne;
 import fr.cytech.bde.domain.enums.TypeDocument;
 import fr.cytech.bde.domain.enums.TypeLigne;
+import fr.cytech.bde.security.UtilisateurPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -25,6 +28,12 @@ public class GlobalModelAdvice {
         model.addAttribute("statutsLigne", StatutLigne.values());
         model.addAttribute("anneeCourante", Year.now().getValue());
         model.addAttribute("aujourdHui", LocalDate.now());
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null
+                && authentication.getPrincipal() instanceof UtilisateurPrincipal principal) {
+            model.addAttribute("monId", principal.getId());
+        }
 
         String uri = request.getRequestURI();
         String actif = "accueil";

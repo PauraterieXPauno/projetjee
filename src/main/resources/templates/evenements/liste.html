@@ -63,7 +63,13 @@
                             <span class="day" th:text="${#temporals.format(evenement.date, 'dd')}">12</span>
                             <span class="month" th:text="${#temporals.format(evenement.date, 'MMM')}">déc.</span>
                         </div>
-                        <span th:replace="~{fragments/layout :: badgeEvenement(${evenement.statut})}"></span>
+                        <div class="d-flex flex-column align-items-end gap-1">
+                            <span th:replace="~{fragments/layout :: badgeEvenement(${evenement.statut})}"></span>
+                            <span class="badge text-bg-info"
+                                  th:if="${evenement.proprietaire != null and evenement.proprietaire.id != monId}">
+                                <i class="bi bi-people me-1"></i>Partagé
+                            </span>
+                        </div>
                     </div>
                     <h2 class="h5 fw-bold mb-1">
                         <a class="text-dark text-decoration-none"
@@ -74,6 +80,11 @@
                         <i class="bi bi-geo-alt me-1"></i><span th:text="${evenement.lieu}">Cergy</span>
                         <span class="mx-1">·</span>
                         <span th:text="${#temporals.format(evenement.date, 'dd/MM/yyyy')}">12/12/2026</span>
+                        <span th:if="${evenement.proprietaire != null and evenement.proprietaire.id != monId}">
+                            <span class="mx-1">·</span>
+                            Partagé par <span class="fw-semibold"
+                                             th:text="${evenement.proprietaire.identifiant}">demo</span>
+                        </span>
                     </div>
 
                     <div class="row g-2 small mb-3">

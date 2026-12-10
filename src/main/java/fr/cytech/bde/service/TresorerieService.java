@@ -74,8 +74,7 @@ public class TresorerieService {
 
     public List<LigneTresorerie> lignesDEvenement(Long evenementId) {
         verifierEvenement(evenementId);
-        return ligneRepository.findByProprietaireIdAndEvenementIdOrderByDateOperationDescIdDesc(
-                utilisateurCourant.id(), evenementId);
+        return ligneRepository.findByEvenementIdOrderByDateOperationDescIdDesc(evenementId);
     }
 
     public List<LigneTresorerie> lignesNonRattachees() {
@@ -84,20 +83,30 @@ public class TresorerieService {
     }
 
     public List<LigneTresorerie> lignesDuJustificatif(Long documentId) {
-        verifierDocument(documentId);
+        verifierDocumentProprietaire(documentId);
         return ligneRepository.findByProprietaireIdAndDocumentJustificatifId(
                 utilisateurCourant.id(), documentId);
     }
 
     public List<LigneTresorerie> lignesDuCreateur(Long membreId) {
-        verifierMembre(membreId);
+        verifierMembreProprietaire(membreId);
         return ligneRepository.findByProprietaireIdAndCreateurIdOrderByDateOperationDescIdDesc(
                 utilisateurCourant.id(), membreId);
     }
 
+    /**
+     * Une ligne reste privée tant qu'elle n'est pas rattachée à un événement.
+     * Dès qu'elle appartient à un événement partagé, tous les organisateurs de
+     * cet événement peuvent la consulter et la modifier.
+     */
     public LigneTresorerie trouver(Long id) {
-        return ligneRepository.findByIdAndProprietaireId(id, utilisateurCourant.id())
+        LigneTresorerie ligne = ligneRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.pour("Ligne de trésorerie", id));
+        if (!ligne.getProprietaire().getId().equals(utilisateurCourant.id())
+                && !evenementAccessible(ligne.getEvenement())) {
+            throw ResourceNotFoundException.pour("Ligne de trésorerie", id);
+        }
+        return ligne;
     }
 
     @Transactional
@@ -189,13 +198,13 @@ public class TresorerieService {
             throw new BusinessException("Le créateur de la ligne est obligatoire.");
         }
 
-        MembreBureau createur = verifierMembre(commande.createurId());
         Evenement evenement = commande.evenementId() == null
                 ? null
                 : verifierEvenement(commande.evenementId());
+        MembreBureau createur = verifierMembre(commande.createurId(), evenement, ligne.getCreateur());
         DocumentAdmin justificatif = commande.documentJustificatifId() == null
                 ? null
-                : verifierDocument(commande.documentJustificatifId());
+                : verifierDocument(commande.documentJustificatifId(), evenement);
 
         ligne.setLibelle(commande.libelle().trim());
         ligne.setType(commande.type());
@@ -207,20 +216,67 @@ public class TresorerieService {
         ligne.setDocumentJustificatif(justificatif);
     }
 
-    private MembreBureau verifierMembre(Long membreId) {
+    private MembreBureau verifierMembreProprietaire(Long membreId) {
         return membreRepository.findByIdAndProprietaireId(membreId, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
     }
 
+    /**
+     * Un membre est utilisable s'il appartient au compte courant, s'il fait
+     * déjà partie de l'équipe organisatrice de l'événement, ou s'il est déjà le
+     * créateur de la ligne en cours de modification (afin de ne pas casser une
+     * ligne existante d'un autre organisateur).
+     */
+    private MembreBureau verifierMembre(Long membreId, Evenement evenement,
+                                        MembreBureau createurActuel) {
+        MembreBureau membre = membreRepository.findById(membreId)
+                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
+        if (membre.getProprietaire() != null
+                && membre.getProprietaire().getId().equals(utilisateurCourant.id())) {
+            return membre;
+        }
+        if (createurActuel != null && createurActuel.getId().equals(membreId)) {
+            return membre;
+        }
+        if (evenement != null && evenement.getEquipeOrganisatrice().stream()
+                .anyMatch(organisateur -> organisateur.getId().equals(membreId))) {
+            return membre;
+        }
+        throw ResourceNotFoundException.pour("Membre", membreId);
+    }
+
     private Evenement verifierEvenement(Long evenementId) {
-        return evenementRepository.findByIdAndProprietaireId(evenementId, utilisateurCourant.id())
+        return evenementRepository.findAccessibleParId(evenementId, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Événement", evenementId));
     }
 
-    private DocumentAdmin verifierDocument(Long documentId) {
+    private DocumentAdmin verifierDocumentProprietaire(Long documentId) {
         return documentRepository.findByIdAndProprietaireId(documentId, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour(
                         "Document justificatif", documentId));
+    }
+
+    /**
+     * Un document est utilisable s'il appartient au compte courant ou s'il est
+     * déjà utilisé comme justificatif dans l'événement partagé.
+     */
+    private DocumentAdmin verifierDocument(Long documentId, Evenement evenement) {
+        DocumentAdmin document = documentRepository.findById(documentId)
+                .orElseThrow(() -> ResourceNotFoundException.pour(
+                        "Document justificatif", documentId));
+        if (document.getProprietaire() != null
+                && document.getProprietaire().getId().equals(utilisateurCourant.id())) {
+            return document;
+        }
+        if (evenement != null && ligneRepository.existsByEvenementIdAndDocumentJustificatifId(
+                evenement.getId(), documentId)) {
+            return document;
+        }
+        throw ResourceNotFoundException.pour("Document justificatif", documentId);
+    }
+
+    private boolean evenementAccessible(Evenement evenement) {
+        return evenement != null && evenement.estAccessiblePar(utilisateurCourant.id());
     }
 
     private StatutLigne statutInitial(TypeLigne type, BigDecimal montant, MembreBureau createur,

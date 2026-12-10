@@ -7,6 +7,7 @@ import fr.cytech.bde.domain.enums.StatutDocument;
 import fr.cytech.bde.domain.enums.TypeDocument;
 import fr.cytech.bde.repository.DocumentAdminRepository;
 import fr.cytech.bde.repository.DossierAdminRepository;
+import fr.cytech.bde.repository.EvenementRepository;
 import fr.cytech.bde.repository.LigneTresorerieRepository;
 import fr.cytech.bde.repository.MembreBureauRepository;
 import fr.cytech.bde.security.UtilisateurCourant;
@@ -20,8 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -32,6 +36,7 @@ public class DocumentService {
     private final DossierAdminRepository dossierRepository;
     private final MembreBureauRepository membreRepository;
     private final LigneTresorerieRepository ligneRepository;
+    private final EvenementRepository evenementRepository;
     private final StockageFichierService stockageFichier;
     private final UtilisateurCourant utilisateurCourant;
 
@@ -39,12 +44,14 @@ public class DocumentService {
                            DossierAdminRepository dossierRepository,
                            MembreBureauRepository membreRepository,
                            LigneTresorerieRepository ligneRepository,
+                           EvenementRepository evenementRepository,
                            StockageFichierService stockageFichier,
                            UtilisateurCourant utilisateurCourant) {
         this.documentRepository = documentRepository;
         this.dossierRepository = dossierRepository;
         this.membreRepository = membreRepository;
         this.ligneRepository = ligneRepository;
+        this.evenementRepository = evenementRepository;
         this.stockageFichier = stockageFichier;
         this.utilisateurCourant = utilisateurCourant;
     }
@@ -77,6 +84,26 @@ public class DocumentService {
         verifierDossier(dossierId);
         return documentRepository.findByProprietaireIdAndDossierIdOrderByDateCreationDescIdDesc(
                 utilisateurCourant.id(), dossierId);
+    }
+
+    /**
+     * Documents proposés pour justifier une ligne d'un événement : les
+     * documents du compte courant et ceux déjà utilisés dans l'événement, y
+     * compris lorsqu'ils appartiennent à un autre organisateur.
+     */
+    public List<DocumentAdmin> documentsPourEvenement(Long evenementId) {
+        evenementRepository.findAccessibleParId(evenementId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour("Événement", evenementId));
+        Map<Long, DocumentAdmin> documents = new LinkedHashMap<>();
+        tous().forEach(document -> documents.put(document.getId(), document));
+        ligneRepository.findByEvenementIdOrderByDateOperationDescIdDesc(evenementId)
+                .forEach(ligne -> {
+                    DocumentAdmin justificatif = ligne.getDocumentJustificatif();
+                    if (justificatif != null) {
+                        documents.put(justificatif.getId(), justificatif);
+                    }
+                });
+        return trierDocuments(documents);
     }
 
     public DocumentAdmin trouver(Long id) {
@@ -216,7 +243,15 @@ public class DocumentService {
     }
 
     public FichierDocument trouverFichier(Long id) {
-        DocumentAdmin document = trouver(id);
+        DocumentAdmin document = documentRepository.findByIdAndProprietaireId(id, utilisateurCourant.id())
+                .orElseGet(() -> {
+                    if (ligneRepository.countDocumentJustificatifDansEvenementAccessible(
+                            id, utilisateurCourant.id()) > 0) {
+                        return documentRepository.findById(id)
+                                .orElseThrow(() -> ResourceNotFoundException.pour("Document", id));
+                    }
+                    throw ResourceNotFoundException.pour("Document", id);
+                });
         if (!document.isFichierPresent()) {
             throw new BusinessException("Ce document ne possède pas de fichier joint.");
         }
@@ -246,8 +281,7 @@ public class DocumentService {
     @Transactional
     public void supprimer(Long id) {
         DocumentAdmin document = trouver(id);
-        if (ligneRepository.existsByProprietaireIdAndDocumentJustificatifId(
-                utilisateurCourant.id(), id)) {
+        if (ligneRepository.existsByDocumentJustificatifId(id)) {
             throw new BusinessException(
                     "Impossible de supprimer ce document : il sert de justificatif à des lignes de trésorerie.");
         }
@@ -259,6 +293,13 @@ public class DocumentService {
 
     public long compter() {
         return documentRepository.countByProprietaireId(utilisateurCourant.id());
+    }
+
+    private List<DocumentAdmin> trierDocuments(Map<Long, DocumentAdmin> documents) {
+        return documents.values().stream()
+                .sorted(Comparator.comparing(DocumentAdmin::getDateCreation).reversed()
+                        .thenComparing(DocumentAdmin::getId, Comparator.reverseOrder()))
+                .toList();
     }
 
     private DossierAdmin verifierDossier(Long dossierId) {

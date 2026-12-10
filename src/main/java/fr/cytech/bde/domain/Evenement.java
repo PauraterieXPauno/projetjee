@@ -65,6 +65,18 @@ public class Evenement {
     )
     private Set<MembreBureau> equipeOrganisatrice = new HashSet<>();
 
+    /**
+     * Comptes autorisés à consulter et modifier l'événement en plus du
+     * propriétaire. Ils deviennent organisateurs de l'événement.
+     */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "evenement_invites",
+            joinColumns = @JoinColumn(name = "evenement_id"),
+            inverseJoinColumns = @JoinColumn(name = "utilisateur_id")
+    )
+    private Set<Utilisateur> invites = new HashSet<>();
+
     public Evenement() {
     }
 
@@ -87,6 +99,24 @@ public class Evenement {
         if (equipeOrganisatrice.remove(membre)) {
             membre.getEvenementsOrganises().remove(this);
         }
+    }
+
+    public void ajouterInvite(Utilisateur utilisateur) {
+        invites.add(utilisateur);
+    }
+
+    public void retirerInvite(Utilisateur utilisateur) {
+        invites.remove(utilisateur);
+    }
+
+    public boolean estAccessiblePar(Long utilisateurId) {
+        if (utilisateurId == null) {
+            return false;
+        }
+        if (proprietaire != null && utilisateurId.equals(proprietaire.getId())) {
+            return true;
+        }
+        return invites.stream().anyMatch(invite -> utilisateurId.equals(invite.getId()));
     }
 
     public Long getId() {
@@ -159,6 +189,14 @@ public class Evenement {
 
     public void setEquipeOrganisatrice(Set<MembreBureau> equipeOrganisatrice) {
         this.equipeOrganisatrice = equipeOrganisatrice;
+    }
+
+    public Set<Utilisateur> getInvites() {
+        return invites;
+    }
+
+    public void setInvites(Set<Utilisateur> invites) {
+        this.invites = invites;
     }
 
     @Override

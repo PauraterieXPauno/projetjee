@@ -29,14 +29,26 @@ public interface LigneTresorerieRepository extends JpaRepository<LigneTresorerie
     List<LigneTresorerie> findByProprietaireIdAndCreateurIdOrderByDateOperationDescIdDesc(
             Long proprietaireId, Long membreId);
 
+    List<LigneTresorerie> findByEvenementIdOrderByDateOperationDescIdDesc(Long evenementId);
+
     boolean existsByProprietaireIdAndEvenementIdAndStatut(
             Long proprietaireId, Long evenementId, StatutLigne statut);
+
+    boolean existsByEvenementIdAndStatut(Long evenementId, StatutLigne statut);
+
+    boolean existsByEvenementIdAndDocumentJustificatifId(Long evenementId, Long documentId);
+
+    boolean existsByDocumentJustificatifId(Long documentId);
 
     boolean existsByProprietaireIdAndCreateurId(Long proprietaireId, Long membreId);
 
     boolean existsByProprietaireIdAndDocumentJustificatifId(Long proprietaireId, Long documentId);
 
     long countByProprietaireId(Long proprietaireId);
+
+    long countByEvenementId(Long evenementId);
+
+    long countByEvenementIdAndStatut(Long evenementId, StatutLigne statut);
 
     long countByProprietaireIdAndEvenementId(Long proprietaireId, Long evenementId);
 
@@ -85,4 +97,34 @@ public interface LigneTresorerieRepository extends JpaRepository<LigneTresorerie
     BigDecimal sumMontantForEvenementByStatut(@Param("proprietaireId") Long proprietaireId,
                                                @Param("evenementId") Long evenementId,
                                                @Param("statut") StatutLigne statut);
+
+    @Query("""
+            select coalesce(sum(l.montant), 0)
+            from LigneTresorerie l
+            where l.evenement.id = :evenementId
+              and l.type = :type and l.statut = :statut
+            """)
+    BigDecimal sumMontantEvenement(@Param("evenementId") Long evenementId,
+                                   @Param("type") TypeLigne type,
+                                   @Param("statut") StatutLigne statut);
+
+    @Query("""
+            select coalesce(sum(l.montant), 0)
+            from LigneTresorerie l
+            where l.evenement.id = :evenementId and l.statut = :statut
+            """)
+    BigDecimal sumMontantEvenementByStatut(@Param("evenementId") Long evenementId,
+                                           @Param("statut") StatutLigne statut);
+
+    @Query("""
+            select count(l)
+            from LigneTresorerie l
+            join l.evenement e
+            left join e.invites i
+            where l.documentJustificatif.id = :documentId
+              and (e.proprietaire.id = :utilisateurId or i.id = :utilisateurId)
+            """)
+    long countDocumentJustificatifDansEvenementAccessible(
+            @Param("documentId") Long documentId,
+            @Param("utilisateurId") Long utilisateurId);
 }

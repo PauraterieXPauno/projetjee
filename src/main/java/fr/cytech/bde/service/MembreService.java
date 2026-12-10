@@ -14,8 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @Transactional(readOnly = true)
@@ -61,6 +64,19 @@ public class MembreService {
     public MembreBureau trouver(Long id) {
         return membreRepository.findByIdAndProprietaireId(id, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Membre", id));
+    }
+
+    /**
+     * Membres utilisables dans un événement : les membres du compte courant et
+     * ceux déjà associés à l'équipe organisatrice, y compris lorsqu'ils
+     * appartiennent à un autre organisateur.
+     */
+    public List<MembreBureau> membresPourEvenement(Evenement evenement) {
+        Map<Long, MembreBureau> membres = new LinkedHashMap<>();
+        tous().forEach(membre -> membres.put(membre.getId(), membre));
+        evenement.getEquipeOrganisatrice()
+                .forEach(membre -> membres.put(membre.getId(), membre));
+        return trierMembres(membres);
     }
 
     @Transactional
@@ -113,6 +129,13 @@ public class MembreService {
 
     public long compter() {
         return membreRepository.countByProprietaireId(utilisateurCourant.id());
+    }
+
+    private List<MembreBureau> trierMembres(Map<Long, MembreBureau> membres) {
+        return membres.values().stream()
+                .sorted(Comparator.comparing(MembreBureau::getNom)
+                        .thenComparing(MembreBureau::getPrenom))
+                .toList();
     }
 
     private void verifierEmailDisponible(String email, Long idActuel) {

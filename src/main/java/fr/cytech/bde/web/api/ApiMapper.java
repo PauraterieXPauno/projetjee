@@ -6,9 +6,11 @@ import fr.cytech.bde.domain.Evenement;
 import fr.cytech.bde.domain.Habilitation;
 import fr.cytech.bde.domain.LigneTresorerie;
 import fr.cytech.bde.domain.MembreBureau;
+import fr.cytech.bde.domain.Utilisateur;
 import fr.cytech.bde.service.dto.BilanEvenement;
 import fr.cytech.bde.service.dto.TresorerieSynthese;
 import fr.cytech.bde.web.api.dto.BilanEvenementResponse;
+import fr.cytech.bde.web.api.dto.CompteSummary;
 import fr.cytech.bde.web.api.dto.DocumentResponse;
 import fr.cytech.bde.web.api.dto.DocumentSummary;
 import fr.cytech.bde.web.api.dto.DossierResponse;
@@ -56,6 +58,17 @@ public class ApiMapper {
         return new MembreSummary(membre.getId(), membre.getNom(), membre.getPrenom(), membre.getRole());
     }
 
+    public CompteSummary compte(Utilisateur utilisateur) {
+        if (utilisateur == null) {
+            return null;
+        }
+        return new CompteSummary(
+                utilisateur.getId(),
+                utilisateur.getIdentifiant(),
+                utilisateur.getEmail()
+        );
+    }
+
     public EvenementSummary evenementSummary(Evenement evenement) {
         if (evenement == null) {
             return null;
@@ -74,6 +87,11 @@ public class ApiMapper {
                 .sorted(Comparator.comparing(MembreBureau::getNom).thenComparing(MembreBureau::getPrenom))
                 .map(this::membreSummary)
                 .toList();
+        List<CompteSummary> comptesInvites = evenement.getInvites().stream()
+                .sorted(Comparator.comparing(Utilisateur::getIdentifiant,
+                        String.CASE_INSENSITIVE_ORDER))
+                .map(this::compte)
+                .toList();
         return new EvenementResponse(
                 evenement.getId(),
                 evenement.getTitre(),
@@ -81,6 +99,8 @@ public class ApiMapper {
                 evenement.getLieu(),
                 evenement.getBudgetPrevisionnel(),
                 evenement.getStatut(),
+                compte(evenement.getProprietaire()),
+                comptesInvites,
                 organisateurs,
                 bilan(bilan)
         );
