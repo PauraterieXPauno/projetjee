@@ -83,6 +83,26 @@ class UtilisateurServiceTest {
     }
 
     @Test
+    void refuseMotDePasseTropLongEnOctets() {
+        String motDePasse = "é".repeat(40); // 40 caractères, mais 80 octets en UTF-8
+
+        assertThatThrownBy(() -> utilisateurService.creer(
+                "demo@example.com", "demo", motDePasse))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("72 octets");
+    }
+
+    @Test
+    void accepteMotDePasseAccentueJusquA72Octets() {
+        String motDePasse = "é".repeat(36); // exactement 72 octets en UTF-8
+
+        Utilisateur utilisateur = utilisateurService.creer(
+                "demo@example.com", "demo", motDePasse);
+
+        assertThat(passwordEncoder.matches(motDePasse, utilisateur.getMotDePasseHash())).isTrue();
+    }
+
+    @Test
     void modifieEmailEtIdentifiant() {
         Utilisateur utilisateur = utilisateurService.creer(
                 "demo@example.com", "demo", MOT_DE_PASSE);

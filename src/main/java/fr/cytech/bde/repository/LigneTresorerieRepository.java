@@ -40,7 +40,7 @@ public interface LigneTresorerieRepository extends JpaRepository<LigneTresorerie
 
     boolean existsByDocumentJustificatifId(Long documentId);
 
-    boolean existsByProprietaireIdAndCreateurId(Long proprietaireId, Long membreId);
+    boolean existsByCreateurId(Long membreId);
 
     boolean existsByProprietaireIdAndDocumentJustificatifId(Long proprietaireId, Long documentId);
 

@@ -105,6 +105,22 @@ class InscriptionControllerTest {
     }
 
     @Test
+    void refuseMotDePasseTropLongEnOctets() throws Exception {
+        String motDePasse = "é".repeat(40); // 40 caractères, mais 80 octets en UTF-8
+
+        mockMvc.perform(post("/inscription").with(csrf())
+                        .param("email", "alice@example.com")
+                        .param("identifiant", "alice")
+                        .param("motDePasse", motDePasse)
+                        .param("confirmation", motDePasse))
+                .andExpect(status().isOk())
+                .andExpect(view().name("inscription"))
+                .andExpect(model().attributeHasFieldErrors("inscriptionForm", "motDePasse"));
+
+        assertThat(utilisateurRepository.count()).isZero();
+    }
+
+    @Test
     void refuseConfirmationDifferente() throws Exception {
         mockMvc.perform(post("/inscription").with(csrf())
                         .param("email", "alice@example.com")

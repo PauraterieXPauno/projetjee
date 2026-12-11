@@ -108,7 +108,10 @@ public class MembreService {
     @Transactional
     public void supprimer(Long id) {
         MembreBureau membre = trouver(id);
-        if (ligneRepository.existsByProprietaireIdAndCreateurId(utilisateurCourant.id(), id)) {
+        // Un membre d'un événement partagé peut être choisi comme créateur par
+        // un autre organisateur : il faut donc vérifier toutes les lignes, et
+        // pas seulement celles du compte courant.
+        if (ligneRepository.existsByCreateurId(id)) {
             throw new BusinessException(
                     "Impossible de supprimer ce membre : il est créateur de lignes de trésorerie. "
                             + "Réaffectez ou supprimez d'abord ces lignes.");

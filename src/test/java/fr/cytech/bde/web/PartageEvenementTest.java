@@ -327,6 +327,34 @@ class PartageEvenementTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void leProprietaireNePeutPasSupprimerUnMembreUtiliseParUnAutreOrganisateur() throws Exception {
+        Utilisateur alice = utilisateur("alice-suppression@example.com", "alice-suppression");
+        Utilisateur bob = utilisateur("bob-suppression@example.com", "bob-suppression");
+
+        long evenement = creerEvenement(alice, "Evenement suppression membre");
+        long membreAlice = creerMembre(alice, "MembrePartage", "membre.partage@example.com");
+        associerOrganisateur(alice, evenement, membreAlice);
+        inviterParApi(alice, evenement, bob.getEmail());
+
+        // Bob utilise le membre d'Alice comme créateur d'une ligne de
+        // l'événement partagé, sans être propriétaire de ce membre.
+        creerLigne(bob, "Ligne de Bob", membreAlice, evenement, "25.00");
+
+        // Alice ne peut donc pas supprimer le membre : la ligne de Bob le référence.
+        mockMvc.perform(post("/membres/" + membreAlice + "/supprimer")
+                        .with(csrf()).with(user(principal(alice))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/membres"))
+                .andExpect(flash().attribute("erreur",
+                        containsString("créateur de lignes de trésorerie")));
+
+        // La fiche du membre est toujours accessible et n'a pas été supprimée.
+        mockMvc.perform(get("/membres/" + membreAlice).with(user(principal(alice))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("MembrePartage")));
+    }
+
     private Utilisateur utilisateur(String email, String identifiant) {
         return utilisateurService.creer(email, identifiant, MOT_DE_PASSE);
     }

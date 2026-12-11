@@ -1,5 +1,6 @@
 package fr.cytech.bde.web.mvc.form;
 
+import fr.cytech.bde.web.validation.TailleOctets;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -21,7 +22,9 @@ public class InscriptionForm {
     private String identifiant;
 
     @NotBlank(message = "Le mot de passe est obligatoire.")
-    @Size(min = 12, max = 72, message = "Le mot de passe doit contenir entre 12 et 72 caractères.")
+    @Size(min = 12, message = "Le mot de passe doit contenir au moins 12 caractères.")
+    @TailleOctets(max = 72,
+            message = "Le mot de passe ne peut pas dépasser 72 octets (les caractères accentués comptent pour plusieurs octets).")
     private String motDePasse;
 
     @NotBlank(message = "La confirmation du mot de passe est obligatoire.")

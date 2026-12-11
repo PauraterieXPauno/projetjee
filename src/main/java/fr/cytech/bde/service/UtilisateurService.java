@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
@@ -18,7 +19,7 @@ public class UtilisateurService {
 
     public static final int LONGUEUR_MIN_MOT_DE_PASSE = 12;
 
-    /** Au-delà de 72 octets, BCrypt tronque silencieusement le mot de passe. */
+    /** Au-delà de 72 octets, BCrypt refuse ou tronque silencieusement le mot de passe. */
     public static final int LONGUEUR_MAX_MOT_DE_PASSE = 72;
 
     private static final int LONGUEUR_MAX_EMAIL = 160;
@@ -122,9 +123,10 @@ public class UtilisateurService {
             throw new BusinessException("Le mot de passe doit contenir au moins "
                     + LONGUEUR_MIN_MOT_DE_PASSE + " caractères.");
         }
-        if (motDePasse.length() > LONGUEUR_MAX_MOT_DE_PASSE) {
+        if (motDePasse.getBytes(StandardCharsets.UTF_8).length > LONGUEUR_MAX_MOT_DE_PASSE) {
             throw new BusinessException("Le mot de passe ne peut pas dépasser "
-                    + LONGUEUR_MAX_MOT_DE_PASSE + " caractères.");
+                    + LONGUEUR_MAX_MOT_DE_PASSE
+                    + " octets (les caractères accentués comptent pour plusieurs octets).");
         }
     }
 
