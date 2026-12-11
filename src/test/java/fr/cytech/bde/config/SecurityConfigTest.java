@@ -53,6 +53,10 @@ class SecurityConfigTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", endsWith("/")));
 
+        mockMvc.perform(get("/inscription"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", endsWith("/")));
+
         mockMvc.perform(get("/h2-console"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", endsWith("/")));

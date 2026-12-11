@@ -49,6 +49,11 @@
                        th:attr="aria-current=${navActif == 'dossiers'} ? 'page' : null"
                        th:href="@{/dossiers}" title="Dossiers"><i class="bi bi-folder2-open" aria-hidden="true"></i><span>Dossiers</span></a>
                 </li>
+                <li class="nav-item" th:if="${estAdmin}">
+                    <a class="nav-link" th:classappend="${navActif == 'admin'} ? 'active'"
+                       th:attr="aria-current=${navActif == 'admin'} ? 'page' : null"
+                       th:href="@{/inscription}" title="Créer un compte membre"><i class="bi bi-person-plus" aria-hidden="true"></i><span>Créer un compte</span></a>
+                </li>
             </ul>
             <a class="btn btn-sm btn-accent sidebar-action" th:href="@{/tresorerie/nouveau}" title="Nouvelle opération">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Nouvelle opération</span>
