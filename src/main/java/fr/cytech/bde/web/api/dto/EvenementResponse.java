@@ -13,6 +13,8 @@ public record EvenementResponse(
         String lieu,
         BigDecimal budgetPrevisionnel,
         StatutEvenement statut,
+        CompteSummary proprietaire,
+        List<CompteSummary> comptesInvites,
         List<MembreSummary> equipeOrganisatrice,
         BilanEvenementResponse bilan
 ) {

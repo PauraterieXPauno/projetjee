@@ -12,12 +12,20 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <h1 class="page-title" th:text="${evenement.titre}">Soirée d'intégration 2026</h1>
                 <span th:replace="~{fragments/layout :: badgeEvenement(${evenement.statut})}"></span>
+                <span class="badge text-bg-info" th:if="${!estProprietaire}">
+                    <i class="bi bi-people me-1"></i>Partagé
+                </span>
             </div>
             <p class="page-subtitle">
                 <i class="bi bi-calendar3 me-1"></i>
                 <span th:text="${#temporals.format(evenement.date, 'dd/MM/yyyy')}">12/12/2026</span>
                 <span class="mx-2">·</span>
                 <i class="bi bi-geo-alt me-1"></i><span th:text="${evenement.lieu}">Cergy</span>
+            </p>
+            <p class="page-subtitle mb-0" th:if="${!estProprietaire and evenement.proprietaire != null}">
+                <i class="bi bi-person-badge me-1"></i>
+                Événement partagé par
+                <span class="fw-semibold" th:text="${evenement.proprietaire.identifiant}">demo</span>
             </p>
         </div>
         <div class="d-flex gap-2">
@@ -157,6 +165,13 @@
                                         <span th:text="${#temporals.format(ligne.dateOperation, 'dd/MM/yyyy')}">01/01/2026</span>
                                         <span class="mx-1">·</span>
                                         <span th:text="${ligne.createur.nomComplet}">Léa Bernard</span>
+                                        <span class="mx-1" th:if="${ligne.documentJustificatif != null}">·</span>
+                                        <a th:if="${ligne.documentJustificatif != null}"
+                                           th:href="@{/documents/{id}/fichier(id=${ligne.documentJustificatif.id})}"
+                                           target="_blank" rel="noopener" title="Ouvrir le justificatif">
+                                            <i class="bi bi-paperclip" aria-hidden="true"></i>
+                                            <span class="visually-hidden">Ouvrir le justificatif</span>
+                                        </a>
                                     </div>
                                 </td>
                                 <td><span th:replace="~{fragments/layout :: badgeTypeLigne(${ligne.type})}"></span></td>
@@ -307,7 +322,50 @@
         <div class="col-lg-4">
             <div class="card mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-people me-2 text-warning"></i>Équipe organisatrice</span>
+                    <span><i class="bi bi-person-badge me-2 text-warning"></i>Comptes organisateurs</span>
+                    <span class="badge text-bg-light border" th:text="${#lists.size(participants)}">1</span>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        <span class="chip justify-content-between" th:each="participant : ${participants}">
+                            <span class="text-truncate" th:title="${participant.email}">
+                                <i class="bi bi-person-circle me-1"></i>
+                                <span th:text="${participant.identifiant}">demo</span>
+                                <span class="badge text-bg-warning ms-1"
+                                      th:if="${evenement.proprietaire != null and participant.id == evenement.proprietaire.id}">
+                                    Propriétaire
+                                </span>
+                            </span>
+                            <form method="post"
+                                  th:if="${evenement.proprietaire != null and participant.id != evenement.proprietaire.id}"
+                                  th:action="@{/evenements/{id}/invites/{utilisateurId}/supprimer(id=${evenement.id}, utilisateurId=${participant.id})}">
+                                <button class="btn-chip-remove" type="submit"
+                                        th:title="${participant.id == monId ? 'Quitter l’événement' : 'Retirer l’accès'}"
+                                        th:aria-label="${participant.id == monId ? 'Quitter l’événement' : 'Retirer l’accès de ce compte'}">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </span>
+                    </div>
+
+                    <form method="post" th:action="@{/evenements/{id}/invites(id=${evenement.id})}">
+                        <label class="form-label" for="compteInvite">Inviter un compte</label>
+                        <input class="form-control mb-2" id="compteInvite" name="compte" type="text" required
+                               placeholder="E-mail ou identifiant" autocomplete="off">
+                        <button class="btn btn-outline-primary w-100" type="submit">
+                            <i class="bi bi-person-plus me-1"></i>Inviter
+                        </button>
+                    </form>
+                    <div class="small text-muted mt-3">
+                        Les comptes invités deviennent organisateurs et peuvent modifier l'événement,
+                        ses membres et ses lignes.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-people me-2 text-warning"></i>Équipe organisatrice (membres)</span>
                     <span class="badge text-bg-light border" th:text="${#lists.size(organisateurs)}">3</span>
                 </div>
                 <div class="card-body">
@@ -317,8 +375,11 @@
                     <div class="d-flex flex-column gap-2 mb-3" th:unless="${#lists.isEmpty(organisateurs)}">
                         <span class="chip justify-content-between" th:each="organisateur : ${organisateurs}">
                             <a class="text-decoration-none text-dark"
+                               th:if="${organisateur.proprietaire != null and organisateur.proprietaire.id == monId}"
                                th:href="@{/membres/{id}(id=${organisateur.id})}"
                                th:text="${organisateur.nomComplet}">Léa Bernard</a>
+                            <span th:unless="${organisateur.proprietaire != null and organisateur.proprietaire.id == monId}"
+                                  th:text="${organisateur.nomComplet}">Léa Bernard</span>
                             <form method="post"
                                   th:action="@{/evenements/{id}/organisateurs/{membreId}/supprimer(id=${evenement.id}, membreId=${organisateur.id})}">
                                 <button class="btn-chip-remove" type="submit" title="Dissocier"
@@ -342,7 +403,8 @@
                         </button>
                     </form>
                     <div class="small text-muted mt-3">
-                        Association N-N : un membre peut organiser plusieurs événements.
+                        Les fiches métier peuvent être associées à plusieurs événements. Un compte invité
+                        peut ajouter ses propres membres à l'équipe.
                     </div>
                 </div>
             </div>
@@ -358,7 +420,7 @@
                 </div>
             </div>
 
-            <div class="card border-danger border-opacity-25">
+            <div class="card border-danger border-opacity-25" th:if="${estProprietaire}">
                 <div class="card-header text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Suppression</div>
                 <div class="card-body">
                     <p class="small text-muted">
@@ -371,6 +433,15 @@
                             <i class="bi bi-trash3 me-1"></i>Supprimer l'événement
                         </button>
                     </form>
+                </div>
+            </div>
+
+            <div class="card border-secondary border-opacity-25" th:unless="${estProprietaire}">
+                <div class="card-header"><i class="bi bi-info-circle me-2"></i>Suppression</div>
+                <div class="card-body">
+                    <p class="small text-muted mb-0">
+                        Seul le propriétaire de l'événement peut le supprimer.
+                    </p>
                 </div>
             </div>
         </div>

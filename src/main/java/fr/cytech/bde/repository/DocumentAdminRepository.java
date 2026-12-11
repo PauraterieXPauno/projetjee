@@ -4,16 +4,20 @@ import fr.cytech.bde.domain.DocumentAdmin;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface DocumentAdminRepository extends JpaRepository<DocumentAdmin, Long> {
 
-    List<DocumentAdmin> findAllByOrderByDateCreationDescIdDesc();
+    List<DocumentAdmin> findByProprietaireIdOrderByDateCreationDescIdDesc(Long proprietaireId);
 
-    List<DocumentAdmin> findByDossierIsNullOrderByDateCreationDescIdDesc();
+    List<DocumentAdmin> findByProprietaireIdAndDossierIsNullOrderByDateCreationDescIdDesc(Long proprietaireId);
 
-    List<DocumentAdmin> findByDossierIdOrderByDateCreationDescIdDesc(Long dossierId);
+    List<DocumentAdmin> findByProprietaireIdAndDossierIdOrderByDateCreationDescIdDesc(
+            Long proprietaireId, Long dossierId);
 
-    long countByDossierId(Long dossierId);
+    Optional<DocumentAdmin> findByIdAndProprietaireId(Long id, Long proprietaireId);
 
-    boolean existsByDossierId(Long dossierId);
+    long countByProprietaireId(Long proprietaireId);
+
+    boolean existsByProprietaireIdAndDossierId(Long proprietaireId, Long dossierId);
 }

@@ -10,6 +10,7 @@ import fr.cytech.bde.repository.DocumentAdminRepository;
 import fr.cytech.bde.repository.EvenementRepository;
 import fr.cytech.bde.repository.LigneTresorerieRepository;
 import fr.cytech.bde.repository.MembreBureauRepository;
+import fr.cytech.bde.security.UtilisateurCourant;
 import fr.cytech.bde.service.dto.TresorerieSynthese;
 import fr.cytech.bde.service.exception.BusinessException;
 import fr.cytech.bde.service.exception.ResourceNotFoundException;
@@ -30,23 +31,26 @@ public class TresorerieService {
     private final EvenementRepository evenementRepository;
     private final DocumentAdminRepository documentRepository;
     private final HabilitationService habilitationService;
+    private final UtilisateurCourant utilisateurCourant;
 
     public TresorerieService(LigneTresorerieRepository ligneRepository,
                              MembreBureauRepository membreRepository,
                              EvenementRepository evenementRepository,
                              DocumentAdminRepository documentRepository,
-                             HabilitationService habilitationService) {
+                             HabilitationService habilitationService,
+                             UtilisateurCourant utilisateurCourant) {
         this.ligneRepository = ligneRepository;
         this.membreRepository = membreRepository;
         this.evenementRepository = evenementRepository;
         this.documentRepository = documentRepository;
         this.habilitationService = habilitationService;
+        this.utilisateurCourant = utilisateurCourant;
     }
 
     public List<LigneTresorerie> rechercher(String recherche, TypeLigne type,
                                             StatutLigne statut, Long evenementId) {
         String terme = recherche == null ? "" : recherche.trim().toLowerCase(Locale.ROOT);
-        return ligneRepository.findAllByOrderByDateOperationDescIdDesc().stream()
+        return toutes().stream()
                 .filter(l -> type == null || l.getType() == type)
                 .filter(l -> statut == null || l.getStatut() == statut)
                 .filter(l -> evenementId == null
@@ -60,37 +64,55 @@ public class TresorerieService {
     }
 
     public List<LigneTresorerie> toutes() {
-        return ligneRepository.findAllByOrderByDateOperationDescIdDesc();
+        return ligneRepository.findByProprietaireIdOrderByDateOperationDescIdDesc(
+                utilisateurCourant.id());
     }
 
     public List<LigneTresorerie> dernieres(int limite) {
-        return ligneRepository.findAllByOrderByDateOperationDescIdDesc().stream().limit(limite).toList();
+        return toutes().stream().limit(limite).toList();
     }
 
     public List<LigneTresorerie> lignesDEvenement(Long evenementId) {
+        verifierEvenement(evenementId);
         return ligneRepository.findByEvenementIdOrderByDateOperationDescIdDesc(evenementId);
     }
 
     public List<LigneTresorerie> lignesNonRattachees() {
-        return ligneRepository.findByEvenementIsNullOrderByDateOperationDescIdDesc();
+        return ligneRepository.findByProprietaireIdAndEvenementIsNullOrderByDateOperationDescIdDesc(
+                utilisateurCourant.id());
     }
 
     public List<LigneTresorerie> lignesDuJustificatif(Long documentId) {
-        return ligneRepository.findByDocumentJustificatifId(documentId);
+        verifierDocumentProprietaire(documentId);
+        return ligneRepository.findByProprietaireIdAndDocumentJustificatifId(
+                utilisateurCourant.id(), documentId);
     }
 
     public List<LigneTresorerie> lignesDuCreateur(Long membreId) {
-        return ligneRepository.findByCreateurIdOrderByDateOperationDescIdDesc(membreId);
+        verifierMembreProprietaire(membreId);
+        return ligneRepository.findByProprietaireIdAndCreateurIdOrderByDateOperationDescIdDesc(
+                utilisateurCourant.id(), membreId);
     }
 
+    /**
+     * Une ligne reste privée tant qu'elle n'est pas rattachée à un événement.
+     * Dès qu'elle appartient à un événement partagé, tous les organisateurs de
+     * cet événement peuvent la consulter et la modifier.
+     */
     public LigneTresorerie trouver(Long id) {
-        return ligneRepository.findById(id)
+        LigneTresorerie ligne = ligneRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.pour("Ligne de trésorerie", id));
+        if (!ligne.getProprietaire().getId().equals(utilisateurCourant.id())
+                && !evenementAccessible(ligne.getEvenement())) {
+            throw ResourceNotFoundException.pour("Ligne de trésorerie", id);
+        }
+        return ligne;
     }
 
     @Transactional
     public LigneTresorerie creer(LigneTresorerieCommand commande) {
         LigneTresorerie ligne = new LigneTresorerie();
+        ligne.setProprietaire(utilisateurCourant.utilisateur());
         appliquerChamps(ligne, commande);
         ligne.setStatut(statutInitial(commande.type(), commande.montant(), ligne.getCreateur(),
                 commande.validationExplicite()));
@@ -130,9 +152,7 @@ public class TresorerieService {
     @Transactional
     public LigneTresorerie rattacherEvenement(Long ligneId, Long evenementId) {
         LigneTresorerie ligne = trouver(ligneId);
-        Evenement evenement = evenementRepository.findById(evenementId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Événement", evenementId));
-        ligne.setEvenement(evenement);
+        ligne.setEvenement(verifierEvenement(evenementId));
         return ligneRepository.save(ligne);
     }
 
@@ -150,19 +170,20 @@ public class TresorerieService {
     }
 
     public TresorerieSynthese synthese() {
-        BigDecimal recettes = Montants.nonNull(
-                ligneRepository.sumMontantByTypeAndStatut(TypeLigne.RECETTE, StatutLigne.VALIDEE));
-        BigDecimal depenses = Montants.nonNull(
-                ligneRepository.sumMontantByTypeAndStatut(TypeLigne.DEPENSE, StatutLigne.VALIDEE));
-        BigDecimal enAttente = Montants.nonNull(
-                ligneRepository.sumMontantByStatut(StatutLigne.EN_ATTENTE));
+        Long proprietaireId = utilisateurCourant.id();
+        BigDecimal recettes = Montants.nonNull(ligneRepository.sumMontantByTypeAndStatut(
+                proprietaireId, TypeLigne.RECETTE, StatutLigne.VALIDEE));
+        BigDecimal depenses = Montants.nonNull(ligneRepository.sumMontantByTypeAndStatut(
+                proprietaireId, TypeLigne.DEPENSE, StatutLigne.VALIDEE));
+        BigDecimal enAttente = Montants.nonNull(ligneRepository.sumMontantByStatut(
+                proprietaireId, StatutLigne.EN_ATTENTE));
         return new TresorerieSynthese(
                 recettes.subtract(depenses),
                 recettes,
                 depenses,
                 enAttente,
-                ligneRepository.count(),
-                ligneRepository.countByStatut(StatutLigne.EN_ATTENTE)
+                ligneRepository.countByProprietaireId(proprietaireId),
+                ligneRepository.countByProprietaireIdAndStatut(proprietaireId, StatutLigne.EN_ATTENTE)
         );
     }
 
@@ -177,19 +198,13 @@ public class TresorerieService {
             throw new BusinessException("Le créateur de la ligne est obligatoire.");
         }
 
-        MembreBureau createur = membreRepository.findById(commande.createurId())
-                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", commande.createurId()));
-        Evenement evenement = null;
-        if (commande.evenementId() != null) {
-            evenement = evenementRepository.findById(commande.evenementId())
-                    .orElseThrow(() -> ResourceNotFoundException.pour("Événement", commande.evenementId()));
-        }
-        DocumentAdmin justificatif = null;
-        if (commande.documentJustificatifId() != null) {
-            justificatif = documentRepository.findById(commande.documentJustificatifId())
-                    .orElseThrow(() -> ResourceNotFoundException.pour(
-                            "Document justificatif", commande.documentJustificatifId()));
-        }
+        Evenement evenement = commande.evenementId() == null
+                ? null
+                : verifierEvenement(commande.evenementId());
+        MembreBureau createur = verifierMembre(commande.createurId(), evenement, ligne.getCreateur());
+        DocumentAdmin justificatif = commande.documentJustificatifId() == null
+                ? null
+                : verifierDocument(commande.documentJustificatifId(), evenement);
 
         ligne.setLibelle(commande.libelle().trim());
         ligne.setType(commande.type());
@@ -199,6 +214,69 @@ public class TresorerieService {
         ligne.setCreateur(createur);
         ligne.setEvenement(evenement);
         ligne.setDocumentJustificatif(justificatif);
+    }
+
+    private MembreBureau verifierMembreProprietaire(Long membreId) {
+        return membreRepository.findByIdAndProprietaireId(membreId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
+    }
+
+    /**
+     * Un membre est utilisable s'il appartient au compte courant, s'il fait
+     * déjà partie de l'équipe organisatrice de l'événement, ou s'il est déjà le
+     * créateur de la ligne en cours de modification (afin de ne pas casser une
+     * ligne existante d'un autre organisateur).
+     */
+    private MembreBureau verifierMembre(Long membreId, Evenement evenement,
+                                        MembreBureau createurActuel) {
+        MembreBureau membre = membreRepository.findById(membreId)
+                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
+        if (membre.getProprietaire() != null
+                && membre.getProprietaire().getId().equals(utilisateurCourant.id())) {
+            return membre;
+        }
+        if (createurActuel != null && createurActuel.getId().equals(membreId)) {
+            return membre;
+        }
+        if (evenement != null && evenement.getEquipeOrganisatrice().stream()
+                .anyMatch(organisateur -> organisateur.getId().equals(membreId))) {
+            return membre;
+        }
+        throw ResourceNotFoundException.pour("Membre", membreId);
+    }
+
+    private Evenement verifierEvenement(Long evenementId) {
+        return evenementRepository.findAccessibleParId(evenementId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour("Événement", evenementId));
+    }
+
+    private DocumentAdmin verifierDocumentProprietaire(Long documentId) {
+        return documentRepository.findByIdAndProprietaireId(documentId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour(
+                        "Document justificatif", documentId));
+    }
+
+    /**
+     * Un document est utilisable s'il appartient au compte courant ou s'il est
+     * déjà utilisé comme justificatif dans l'événement partagé.
+     */
+    private DocumentAdmin verifierDocument(Long documentId, Evenement evenement) {
+        DocumentAdmin document = documentRepository.findById(documentId)
+                .orElseThrow(() -> ResourceNotFoundException.pour(
+                        "Document justificatif", documentId));
+        if (document.getProprietaire() != null
+                && document.getProprietaire().getId().equals(utilisateurCourant.id())) {
+            return document;
+        }
+        if (evenement != null && ligneRepository.existsByEvenementIdAndDocumentJustificatifId(
+                evenement.getId(), documentId)) {
+            return document;
+        }
+        throw ResourceNotFoundException.pour("Document justificatif", documentId);
+    }
+
+    private boolean evenementAccessible(Evenement evenement) {
+        return evenement != null && evenement.estAccessiblePar(utilisateurCourant.id());
     }
 
     private StatutLigne statutInitial(TypeLigne type, BigDecimal montant, MembreBureau createur,

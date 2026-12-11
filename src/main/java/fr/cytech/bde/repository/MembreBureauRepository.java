@@ -8,9 +8,13 @@ import java.util.Optional;
 
 public interface MembreBureauRepository extends JpaRepository<MembreBureau, Long> {
 
-    List<MembreBureau> findAllByOrderByNomAscPrenomAsc();
+    List<MembreBureau> findByProprietaireIdOrderByNomAscPrenomAsc(Long proprietaireId);
 
-    Optional<MembreBureau> findByEmailIgnoreCase(String email);
+    Optional<MembreBureau> findByIdAndProprietaireId(Long id, Long proprietaireId);
 
-    boolean existsByEmailIgnoreCase(String email);
+    Optional<MembreBureau> findByEmailIgnoreCaseAndProprietaireId(String email, Long proprietaireId);
+
+    boolean existsByEmailIgnoreCaseAndProprietaireId(String email, Long proprietaireId);
+
+    long countByProprietaireId(Long proprietaireId);
 }

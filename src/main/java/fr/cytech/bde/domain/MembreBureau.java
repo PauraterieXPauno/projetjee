@@ -7,21 +7,35 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
 @Entity
-@Table(name = "membres_bureau")
+@Table(name = "membres_bureau",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_membres_bureau_proprietaire_email",
+                columnNames = {"proprietaire_id", "email"}))
 public class MembreBureau {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /**
+     * Compte propriétaire de la fiche. Les colonnes restent nullables en base
+     * pour permettre la reprise des données historiques au démarrage.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "proprietaire_id")
+    private Utilisateur proprietaire;
 
     @Column(nullable = false, length = 80)
     private String nom;
@@ -29,7 +43,7 @@ public class MembreBureau {
     @Column(nullable = false, length = 80)
     private String prenom;
 
-    @Column(nullable = false, unique = true, length = 160)
+    @Column(nullable = false, length = 160)
     private String email;
 
     @Column(name = "role_membre", nullable = false, length = 80)
@@ -108,6 +122,14 @@ public class MembreBureau {
 
     public void setPromotion(String promotion) {
         this.promotion = promotion;
+    }
+
+    public Utilisateur getProprietaire() {
+        return proprietaire;
+    }
+
+    public void setProprietaire(Utilisateur proprietaire) {
+        this.proprietaire = proprietaire;
     }
 
     public Habilitation getHabilitation() {

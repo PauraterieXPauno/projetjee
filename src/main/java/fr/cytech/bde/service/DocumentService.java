@@ -7,8 +7,10 @@ import fr.cytech.bde.domain.enums.StatutDocument;
 import fr.cytech.bde.domain.enums.TypeDocument;
 import fr.cytech.bde.repository.DocumentAdminRepository;
 import fr.cytech.bde.repository.DossierAdminRepository;
+import fr.cytech.bde.repository.EvenementRepository;
 import fr.cytech.bde.repository.LigneTresorerieRepository;
 import fr.cytech.bde.repository.MembreBureauRepository;
+import fr.cytech.bde.security.UtilisateurCourant;
 import fr.cytech.bde.service.StockageFichierService.FichierStocke;
 import fr.cytech.bde.service.dto.FichierDocument;
 import fr.cytech.bde.service.exception.BusinessException;
@@ -19,8 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -31,24 +36,30 @@ public class DocumentService {
     private final DossierAdminRepository dossierRepository;
     private final MembreBureauRepository membreRepository;
     private final LigneTresorerieRepository ligneRepository;
+    private final EvenementRepository evenementRepository;
     private final StockageFichierService stockageFichier;
+    private final UtilisateurCourant utilisateurCourant;
 
     public DocumentService(DocumentAdminRepository documentRepository,
                            DossierAdminRepository dossierRepository,
                            MembreBureauRepository membreRepository,
                            LigneTresorerieRepository ligneRepository,
-                           StockageFichierService stockageFichier) {
+                           EvenementRepository evenementRepository,
+                           StockageFichierService stockageFichier,
+                           UtilisateurCourant utilisateurCourant) {
         this.documentRepository = documentRepository;
         this.dossierRepository = dossierRepository;
         this.membreRepository = membreRepository;
         this.ligneRepository = ligneRepository;
+        this.evenementRepository = evenementRepository;
         this.stockageFichier = stockageFichier;
+        this.utilisateurCourant = utilisateurCourant;
     }
 
     public List<DocumentAdmin> rechercher(String recherche, TypeDocument type,
                                           StatutDocument statut, Long dossierId) {
         String terme = recherche == null ? "" : recherche.trim().toLowerCase(Locale.ROOT);
-        return documentRepository.findAllByOrderByDateCreationDescIdDesc().stream()
+        return tous().stream()
                 .filter(d -> type == null || d.getType() == type)
                 .filter(d -> statut == null || d.getStatut() == statut)
                 .filter(d -> dossierId == null || (d.getDossier() != null && dossierId.equals(d.getDossier().getId())))
@@ -60,19 +71,43 @@ public class DocumentService {
     }
 
     public List<DocumentAdmin> tous() {
-        return documentRepository.findAllByOrderByDateCreationDescIdDesc();
+        return documentRepository.findByProprietaireIdOrderByDateCreationDescIdDesc(
+                utilisateurCourant.id());
     }
 
     public List<DocumentAdmin> documentsSansDossier() {
-        return documentRepository.findByDossierIsNullOrderByDateCreationDescIdDesc();
+        return documentRepository.findByProprietaireIdAndDossierIsNullOrderByDateCreationDescIdDesc(
+                utilisateurCourant.id());
     }
 
     public List<DocumentAdmin> documentsDuDossier(Long dossierId) {
-        return documentRepository.findByDossierIdOrderByDateCreationDescIdDesc(dossierId);
+        verifierDossier(dossierId);
+        return documentRepository.findByProprietaireIdAndDossierIdOrderByDateCreationDescIdDesc(
+                utilisateurCourant.id(), dossierId);
+    }
+
+    /**
+     * Documents proposés pour justifier une ligne d'un événement : les
+     * documents du compte courant et ceux déjà utilisés dans l'événement, y
+     * compris lorsqu'ils appartiennent à un autre organisateur.
+     */
+    public List<DocumentAdmin> documentsPourEvenement(Long evenementId) {
+        evenementRepository.findAccessibleParId(evenementId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour("Événement", evenementId));
+        Map<Long, DocumentAdmin> documents = new LinkedHashMap<>();
+        tous().forEach(document -> documents.put(document.getId(), document));
+        ligneRepository.findByEvenementIdOrderByDateOperationDescIdDesc(evenementId)
+                .forEach(ligne -> {
+                    DocumentAdmin justificatif = ligne.getDocumentJustificatif();
+                    if (justificatif != null) {
+                        documents.put(justificatif.getId(), justificatif);
+                    }
+                });
+        return trierDocuments(documents);
     }
 
     public DocumentAdmin trouver(Long id) {
-        return documentRepository.findById(id)
+        return documentRepository.findByIdAndProprietaireId(id, utilisateurCourant.id())
                 .orElseThrow(() -> ResourceNotFoundException.pour("Document", id));
     }
 
@@ -94,10 +129,8 @@ public class DocumentService {
                     dateCreation == null ? LocalDate.now() : dateCreation
             );
             document.setStatut(StatutDocument.BROUILLON);
-            if (dossierId != null) {
-                document.setDossier(dossierRepository.findById(dossierId)
-                        .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId)));
-            }
+            document.setProprietaire(utilisateurCourant.utilisateur());
+            document.setDossier(dossierId == null ? null : verifierDossier(dossierId));
             if (fichier != null && !fichier.isEmpty()) {
                 fichierStocke = stockageFichier.enregistrer(fichier);
                 appliquerFichier(document, fichierStocke);
@@ -177,9 +210,7 @@ public class DocumentService {
     @Transactional
     public DocumentAdmin associerDossier(Long documentId, Long dossierId) {
         DocumentAdmin document = trouver(documentId);
-        DossierAdmin dossier = dossierRepository.findById(dossierId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId));
-        document.setDossier(dossier);
+        document.setDossier(verifierDossier(dossierId));
         return documentRepository.save(document);
     }
 
@@ -193,18 +224,14 @@ public class DocumentService {
     @Transactional
     public DocumentAdmin ajouterRelecteur(Long documentId, Long membreId) {
         DocumentAdmin document = trouver(documentId);
-        MembreBureau membre = membreRepository.findById(membreId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
-        document.ajouterRelecteur(membre);
+        document.ajouterRelecteur(verifierMembre(membreId));
         return documentRepository.save(document);
     }
 
     @Transactional
     public DocumentAdmin retirerRelecteur(Long documentId, Long membreId) {
         DocumentAdmin document = trouver(documentId);
-        MembreBureau membre = membreRepository.findById(membreId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
-        document.retirerRelecteur(membre);
+        document.retirerRelecteur(verifierMembre(membreId));
         return documentRepository.save(document);
     }
 
@@ -216,7 +243,15 @@ public class DocumentService {
     }
 
     public FichierDocument trouverFichier(Long id) {
-        DocumentAdmin document = trouver(id);
+        DocumentAdmin document = documentRepository.findByIdAndProprietaireId(id, utilisateurCourant.id())
+                .orElseGet(() -> {
+                    if (ligneRepository.countDocumentJustificatifDansEvenementAccessible(
+                            id, utilisateurCourant.id()) > 0) {
+                        return documentRepository.findById(id)
+                                .orElseThrow(() -> ResourceNotFoundException.pour("Document", id));
+                    }
+                    throw ResourceNotFoundException.pour("Document", id);
+                });
         if (!document.isFichierPresent()) {
             throw new BusinessException("Ce document ne possède pas de fichier joint.");
         }
@@ -257,7 +292,24 @@ public class DocumentService {
     }
 
     public long compter() {
-        return documentRepository.count();
+        return documentRepository.countByProprietaireId(utilisateurCourant.id());
+    }
+
+    private List<DocumentAdmin> trierDocuments(Map<Long, DocumentAdmin> documents) {
+        return documents.values().stream()
+                .sorted(Comparator.comparing(DocumentAdmin::getDateCreation).reversed()
+                        .thenComparing(DocumentAdmin::getId, Comparator.reverseOrder()))
+                .toList();
+    }
+
+    private DossierAdmin verifierDossier(Long dossierId) {
+        return dossierRepository.findByIdAndProprietaireId(dossierId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId));
+    }
+
+    private MembreBureau verifierMembre(Long membreId) {
+        return membreRepository.findByIdAndProprietaireId(membreId, utilisateurCourant.id())
+                .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
     }
 
     private boolean contient(String valeur, String terme) {
@@ -270,8 +322,7 @@ public class DocumentService {
         document.setType(type);
         document.setReference(nettoyer(reference));
         document.setDateCreation(dateCreation == null ? document.getDateCreation() : dateCreation);
-        document.setDossier(dossierId == null ? null : dossierRepository.findById(dossierId)
-                .orElseThrow(() -> ResourceNotFoundException.pour("Dossier", dossierId)));
+        document.setDossier(dossierId == null ? null : verifierDossier(dossierId));
     }
 
     private void appliquerFichier(DocumentAdmin document, FichierStocke fichierStocke) {
@@ -305,11 +356,7 @@ public class DocumentService {
         }
         List<MembreBureau> actuels = List.copyOf(document.getRelecteurs());
         actuels.forEach(document::retirerRelecteur);
-        membreIds.forEach(membreId -> {
-            MembreBureau membre = membreRepository.findById(membreId)
-                    .orElseThrow(() -> ResourceNotFoundException.pour("Membre", membreId));
-            document.ajouterRelecteur(membre);
-        });
+        membreIds.forEach(membreId -> document.ajouterRelecteur(verifierMembre(membreId)));
     }
 
     private String nettoyer(String valeur) {

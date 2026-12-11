@@ -59,6 +59,10 @@ public class DocumentAdmin {
     private LocalDate dateCreation;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "proprietaire_id")
+    private Utilisateur proprietaire;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "dossier_id")
     private DossierAdmin dossier;
 
@@ -98,6 +102,14 @@ public class DocumentAdmin {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Utilisateur getProprietaire() {
+        return proprietaire;
+    }
+
+    public void setProprietaire(Utilisateur proprietaire) {
+        this.proprietaire = proprietaire;
     }
 
     public String getTitre() {

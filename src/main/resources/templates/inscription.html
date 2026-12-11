@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Créer un compte membre')}"></head>
+<body class="auth-page">
+
+<a class="skip-link" href="#contenu">Aller au contenu principal</a>
+
+<main id="contenu" tabindex="-1" class="auth-main container">
+    <div class="auth-shell">
+        <section class="auth-intro" aria-labelledby="inscription-intro-titre">
+            <div>
+                <p class="auth-brand">
+                    <span class="brand-mark" aria-hidden="true">BDE</span>
+                    <span>Manager</span>
+                </p>
+                <p class="auth-eyebrow">Espace administrateur</p>
+                <h1 id="inscription-intro-titre" class="auth-title">Créez un compte pour un nouveau membre.</h1>
+                <p class="auth-description">
+                    Choisissez un identifiant et un mot de passe temporaire, puis
+                    communiquez-les au membre. Il pourra les modifier après sa
+                    première connexion.
+                </p>
+            </div>
+            <p class="auth-note">
+                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                <span>Seul un administrateur peut créer un compte.</span>
+            </p>
+        </section>
+
+        <section class="auth-card" aria-labelledby="inscription-titre">
+            <div class="auth-card-inner">
+                <h2 id="inscription-titre" class="h3 auth-form-title">Nouveau compte membre</h2>
+                <p class="text-muted mb-4">
+                    Le mot de passe saisi est temporaire. Transmettez-le au membre avec l'identifiant :
+                    il pourra le changer depuis « Mon compte ».
+                </p>
+
+                <div th:replace="~{fragments/layout :: flash}"></div>
+
+                <form th:action="@{/inscription}" method="post" th:object="${inscriptionForm}">
+                    <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}" role="alert">
+                        <div class="fw-bold mb-1">Le formulaire contient des erreurs.</div>
+                        <ul class="mb-0 small">
+                            <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Erreur</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Adresse e-mail <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" th:field="*{email}"
+                               autocomplete="email" required autofocus
+                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"
+                               placeholder="prenom.nom@bde-cytech.fr">
+                        <div class="invalid-feedback" th:errors="*{email}">Adresse e-mail invalide.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="identifiant" class="form-label">Identifiant <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="identifiant" th:field="*{identifiant}"
+                               autocomplete="username" required
+                               th:classappend="${#fields.hasErrors('identifiant')} ? 'is-invalid'"
+                               aria-describedby="identifiant-aide" placeholder="prenom.nom">
+                        <div id="identifiant-aide" class="form-text">
+                            De 3 à 60 caractères : lettres, chiffres, point, tiret ou underscore.
+                        </div>
+                        <div class="invalid-feedback" th:errors="*{identifiant}">Identifiant invalide.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="motDePasse" class="form-label">Mot de passe temporaire <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="motDePasse" th:field="*{motDePasse}"
+                               autocomplete="new-password" required
+                               th:classappend="${#fields.hasErrors('motDePasse')} ? 'is-invalid'"
+                               aria-describedby="motDePasse-aide">
+                        <div id="motDePasse-aide" class="form-text">
+                            12 caractères minimum. À communiquer au membre avec l'identifiant.
+                        </div>
+                        <div class="invalid-feedback" th:errors="*{motDePasse}">Mot de passe invalide.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="confirmation" class="form-label">Confirmer le mot de passe <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="confirmation" th:field="*{confirmation}"
+                               autocomplete="new-password" required
+                               th:classappend="${#fields.hasErrors('confirmation')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{confirmation}">Confirmation invalide.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 auth-submit">
+                        <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Créer le compte
+                    </button>
+                </form>
+
+                <p class="auth-alt">
+                    <a th:href="@{/}">Retour au tableau de bord</a>
+                </p>
+            </div>
+        </section>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

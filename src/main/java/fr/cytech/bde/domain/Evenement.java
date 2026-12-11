@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -31,6 +32,10 @@ public class Evenement {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "proprietaire_id")
+    private Utilisateur proprietaire;
 
     @Column(nullable = false, length = 180)
     private String titre;
@@ -60,6 +65,18 @@ public class Evenement {
     )
     private Set<MembreBureau> equipeOrganisatrice = new HashSet<>();
 
+    /**
+     * Comptes autorisés à consulter et modifier l'événement en plus du
+     * propriétaire. Ils deviennent organisateurs de l'événement.
+     */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "evenement_invites",
+            joinColumns = @JoinColumn(name = "evenement_id"),
+            inverseJoinColumns = @JoinColumn(name = "utilisateur_id")
+    )
+    private Set<Utilisateur> invites = new HashSet<>();
+
     public Evenement() {
     }
 
@@ -84,12 +101,38 @@ public class Evenement {
         }
     }
 
+    public void ajouterInvite(Utilisateur utilisateur) {
+        invites.add(utilisateur);
+    }
+
+    public void retirerInvite(Utilisateur utilisateur) {
+        invites.remove(utilisateur);
+    }
+
+    public boolean estAccessiblePar(Long utilisateurId) {
+        if (utilisateurId == null) {
+            return false;
+        }
+        if (proprietaire != null && utilisateurId.equals(proprietaire.getId())) {
+            return true;
+        }
+        return invites.stream().anyMatch(invite -> utilisateurId.equals(invite.getId()));
+    }
+
     public Long getId() {
         return id;
     }
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Utilisateur getProprietaire() {
+        return proprietaire;
+    }
+
+    public void setProprietaire(Utilisateur proprietaire) {
+        this.proprietaire = proprietaire;
     }
 
     public String getTitre() {
@@ -146,6 +189,14 @@ public class Evenement {
 
     public void setEquipeOrganisatrice(Set<MembreBureau> equipeOrganisatrice) {
         this.equipeOrganisatrice = equipeOrganisatrice;
+    }
+
+    public Set<Utilisateur> getInvites() {
+        return invites;
+    }
+
+    public void setInvites(Set<Utilisateur> invites) {
+        this.invites = invites;
     }
 
     @Override

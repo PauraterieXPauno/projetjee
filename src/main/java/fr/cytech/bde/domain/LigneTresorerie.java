@@ -55,6 +55,10 @@ public class LigneTresorerie {
     private MembreBureau createur;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "proprietaire_id")
+    private Utilisateur proprietaire;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "document_justificatif_id")
     private DocumentAdmin documentJustificatif;
 
@@ -76,6 +80,14 @@ public class LigneTresorerie {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Utilisateur getProprietaire() {
+        return proprietaire;
+    }
+
+    public void setProprietaire(Utilisateur proprietaire) {
+        this.proprietaire = proprietaire;
     }
 
     public String getLibelle() {

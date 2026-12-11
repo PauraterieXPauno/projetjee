@@ -6,6 +6,7 @@ import fr.cytech.bde.domain.Evenement;
 import fr.cytech.bde.domain.Habilitation;
 import fr.cytech.bde.domain.LigneTresorerie;
 import fr.cytech.bde.domain.MembreBureau;
+import fr.cytech.bde.domain.Utilisateur;
 import fr.cytech.bde.domain.enums.StatutDocument;
 import fr.cytech.bde.domain.enums.StatutEvenement;
 import fr.cytech.bde.domain.enums.StatutLigne;
@@ -16,39 +17,68 @@ import fr.cytech.bde.repository.DossierAdminRepository;
 import fr.cytech.bde.repository.EvenementRepository;
 import fr.cytech.bde.repository.LigneTresorerieRepository;
 import fr.cytech.bde.repository.MembreBureauRepository;
+import fr.cytech.bde.service.UtilisateurService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.LocalDate;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
 
 @Component
+@Order(1)
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
 public class DataInitializer implements CommandLineRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final MembreBureauRepository membreRepository;
     private final DossierAdminRepository dossierRepository;
     private final DocumentAdminRepository documentRepository;
     private final EvenementRepository evenementRepository;
     private final LigneTresorerieRepository ligneRepository;
+    private final UtilisateurService utilisateurService;
+    private final String demoEmail;
+    private final String demoIdentifiant;
+    private final String demoMotDePasse;
+    private Utilisateur proprietaireDemo;
 
     public DataInitializer(MembreBureauRepository membreRepository,
                            DossierAdminRepository dossierRepository,
                            DocumentAdminRepository documentRepository,
                            EvenementRepository evenementRepository,
-                           LigneTresorerieRepository ligneRepository) {
+                           LigneTresorerieRepository ligneRepository,
+                           UtilisateurService utilisateurService,
+                           @Value("${app.seed.demo-email:demo@bde-cytech.fr}") String demoEmail,
+                           @Value("${app.seed.demo-identifiant:demo}") String demoIdentifiant,
+                           @Value("${app.seed.demo-password:}") String demoMotDePasse) {
         this.membreRepository = membreRepository;
         this.dossierRepository = dossierRepository;
         this.documentRepository = documentRepository;
         this.evenementRepository = evenementRepository;
         this.ligneRepository = ligneRepository;
+        this.utilisateurService = utilisateurService;
+        this.demoEmail = demoEmail;
+        this.demoIdentifiant = demoIdentifiant;
+        this.demoMotDePasse = demoMotDePasse;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        proprietaireDemo = initialiserCompteDemonstration();
+        rattacherDonneesExistantes();
+
         if (membreRepository.count() > 0) {
             return;
         }
@@ -161,12 +191,14 @@ public class DataInitializer implements CommandLineRunner {
         // --- Événements et équipes organisatrices (N-N) ---
         Evenement soiree = new Evenement("Soirée d'intégration 2026", aujourdHui.plusDays(20),
                 "Domaine de la Roseraie, Cergy", new BigDecimal("6500.00"), StatutEvenement.PLANIFIE);
+        soiree.setProprietaire(proprietaireDemo);
         soiree.ajouterOrganisateur(lea);
         soiree.ajouterOrganisateur(nathan);
         soiree.ajouterOrganisateur(hugo);
 
         Evenement gala = new Evenement("Gala annuel du BDE", aujourdHui.plusDays(115),
                 "Pavillon Royal, Paris", new BigDecimal("18000.00"), StatutEvenement.PLANIFIE);
+        gala.setProprietaire(proprietaireDemo);
         gala.ajouterOrganisateur(lea);
         gala.ajouterOrganisateur(nathan);
         gala.ajouterOrganisateur(hugo);
@@ -174,18 +206,21 @@ public class DataInitializer implements CommandLineRunner {
 
         Evenement ski = new Evenement("Week-end ski", aujourdHui.minusDays(90),
                 "Les Deux Alpes", new BigDecimal("9500.00"), StatutEvenement.TERMINE);
+        ski.setProprietaire(proprietaireDemo);
         ski.ajouterOrganisateur(nathan);
         ski.ajouterOrganisateur(hugo);
         ski.ajouterOrganisateur(adam);
 
         Evenement afterwork = new Evenement("Afterwork partenaires", aujourdHui.minusDays(22),
                 "Le Comptoir, Cergy", new BigDecimal("1800.00"), StatutEvenement.TERMINE);
+        afterwork.setProprietaire(proprietaireDemo);
         afterwork.ajouterOrganisateur(lea);
         afterwork.ajouterOrganisateur(adam);
         afterwork.ajouterOrganisateur(ines);
 
         Evenement tournoi = new Evenement("Tournoi sportif inter-écoles", aujourdHui.plusDays(55),
                 "Complexe sportif de Cergy", new BigDecimal("3200.00"), StatutEvenement.PLANIFIE);
+        tournoi.setProprietaire(proprietaireDemo);
         tournoi.ajouterOrganisateur(hugo);
         tournoi.ajouterOrganisateur(sarah);
 
@@ -228,12 +263,81 @@ public class DataInitializer implements CommandLineRunner {
                 StatutLigne.EN_ATTENTE, aujourdHui.minusDays(2), null, sarah, null);
     }
 
+    private Utilisateur initialiserCompteDemonstration() {
+        Optional<Utilisateur> existant = utilisateurService.trouverParLogin(demoIdentifiant)
+                .or(() -> utilisateurService.trouverParLogin(demoEmail));
+        if (existant.isPresent()) {
+            return existant.get();
+        }
+
+        boolean motDePasseGenere = demoMotDePasse == null || demoMotDePasse.isBlank();
+        String motDePasse = motDePasseGenere ? genererMotDePasse() : demoMotDePasse;
+
+        Utilisateur utilisateur = utilisateurService.creer(demoEmail, demoIdentifiant, motDePasse);
+
+        if (motDePasseGenere) {
+            log.warn("Compte de démonstration créé : identifiant='{}'. Mot de passe généré : '{}'. "
+                            + "Définissez app.seed.demo-password pour choisir un mot de passe fixe.",
+                    demoIdentifiant, motDePasse);
+        } else {
+            log.info("Compte de démonstration créé : identifiant='{}'.", demoIdentifiant);
+        }
+        return utilisateur;
+    }
+
+    /**
+     * Rattache une seule fois les données créées avant l'introduction des
+     * comptes au compte de démonstration. Les lignes déjà rattachées à un
+     * autre utilisateur ne sont jamais modifiées.
+     */
+    private void rattacherDonneesExistantes() {
+        List<MembreBureau> membres = membreRepository.findAll().stream()
+                .filter(membre -> membre.getProprietaire() == null)
+                .toList();
+        membres.forEach(membre -> membre.setProprietaire(proprietaireDemo));
+        membreRepository.saveAll(membres);
+
+        List<DossierAdmin> dossiers = dossierRepository.findAll().stream()
+                .filter(dossier -> dossier.getProprietaire() == null)
+                .toList();
+        dossiers.forEach(dossier -> dossier.setProprietaire(proprietaireDemo));
+        dossierRepository.saveAll(dossiers);
+
+        List<DocumentAdmin> documents = documentRepository.findAll().stream()
+                .filter(document -> document.getProprietaire() == null)
+                .toList();
+        documents.forEach(document -> document.setProprietaire(proprietaireDemo));
+        documentRepository.saveAll(documents);
+
+        List<Evenement> evenements = evenementRepository.findAll().stream()
+                .filter(evenement -> evenement.getProprietaire() == null)
+                .toList();
+        evenements.forEach(evenement -> evenement.setProprietaire(proprietaireDemo));
+        evenementRepository.saveAll(evenements);
+
+        List<LigneTresorerie> lignes = ligneRepository.findAll().stream()
+                .filter(ligne -> ligne.getProprietaire() == null)
+                .toList();
+        lignes.forEach(ligne -> ligne.setProprietaire(proprietaireDemo));
+        ligneRepository.saveAll(lignes);
+    }
+
+    private String genererMotDePasse() {
+        byte[] octets = new byte[18];
+        SECURE_RANDOM.nextBytes(octets);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(octets);
+    }
+
     private MembreBureau membre(String nom, String prenom, String email, String role, String promotion) {
-        return new MembreBureau(nom, prenom, email, role, promotion);
+        MembreBureau membre = new MembreBureau(nom, prenom, email, role, promotion);
+        membre.setProprietaire(proprietaireDemo);
+        return membre;
     }
 
     private DossierAdmin dossier(String nom, String categorie, String description) {
-        return new DossierAdmin(nom, categorie, description);
+        DossierAdmin dossier = new DossierAdmin(nom, categorie, description);
+        dossier.setProprietaire(proprietaireDemo);
+        return dossier;
     }
 
     private DocumentAdmin document(String titre, TypeDocument type, DossierAdmin dossier, String reference,
@@ -241,6 +345,7 @@ public class DataInitializer implements CommandLineRunner {
         DocumentAdmin document = new DocumentAdmin(titre, type, reference, dateCreation);
         document.setStatut(statut);
         document.setDossier(dossier);
+        document.setProprietaire(proprietaireDemo);
         return document;
     }
 
@@ -253,6 +358,7 @@ public class DataInitializer implements CommandLineRunner {
         ligne.setEvenement(evenement);
         ligne.setCreateur(createur);
         ligne.setDocumentJustificatif(justificatif);
+        ligne.setProprietaire(proprietaireDemo);
         ligneRepository.save(ligne);
     }
 }

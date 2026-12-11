@@ -6,6 +6,7 @@ import fr.cytech.bde.service.EvenementService;
 import fr.cytech.bde.service.TresorerieService;
 import fr.cytech.bde.web.api.dto.EvenementRequest;
 import fr.cytech.bde.web.api.dto.EvenementResponse;
+import fr.cytech.bde.web.api.dto.InvitationRequest;
 import fr.cytech.bde.web.api.dto.LigneTresorerieResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -85,6 +86,20 @@ public class EvenementRestController {
     @DeleteMapping("/{id}/organisateurs/{membreId}")
     public ResponseEntity<Void> retirerOrganisateur(@PathVariable Long id, @PathVariable Long membreId) {
         evenementService.retirerOrganisateur(id, membreId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/invites")
+    public ResponseEntity<Void> inviter(@PathVariable Long id,
+                                        @Valid @RequestBody InvitationRequest request) {
+        evenementService.inviter(id, request.compte());
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/invites/{utilisateurId}")
+    public ResponseEntity<Void> retirerInvite(@PathVariable Long id,
+                                              @PathVariable Long utilisateurId) {
+        evenementService.retirerInvite(id, utilisateurId);
         return ResponseEntity.noContent().build();
     }
 
